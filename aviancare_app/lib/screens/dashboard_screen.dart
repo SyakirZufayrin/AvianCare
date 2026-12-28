@@ -342,7 +342,7 @@ class SourceRow extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textPrimary,
                   fontSize: 13,
                 ),
               ),
@@ -370,7 +370,10 @@ class SourceRow extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 14),
             child: Text(
               problem,
-              style: const TextStyle(color: AppColors.critical, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13,
+              ),
             ),
           ),
       ],

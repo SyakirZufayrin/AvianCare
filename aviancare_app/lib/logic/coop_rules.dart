@@ -45,6 +45,9 @@ class CoopRules {
 class AlertEngine {
   static const _faultAfter = 3; // consecutive failed readings
 
+  // Short internet interruptions are common and not worth an alert.
+  static const _unreachableAfter = Duration(minutes: 5);
+
   AlertEngine([Map<String, dynamic> active = const {}])
     : _active = {
         for (final e in active.entries)
@@ -60,6 +63,7 @@ class AlertEngine {
 
   final Map<String, int> _missing = {};
   bool _ammoniaSeen = false;
+  DateTime? _unreachableSince;
   int _seq = 0;
 
   List<CoopAlert> evaluate(CoopReading? r, DeviceStatus status, DateTime now) {
@@ -103,6 +107,23 @@ class AlertEngine {
       'Coop device offline',
       'The ESP32 has stopped sending readings.',
       'Check the ESP32 power supply and its Wi-Fi connection.',
+    );
+    if (status == DeviceStatus.unreachable) {
+      _unreachableSince ??= now;
+    } else {
+      _unreachableSince = null;
+    }
+    final since = _unreachableSince;
+    check(
+      'connection',
+      AlertType.deviceOffline,
+      since != null && now.difference(since) >= _unreachableAfter
+          ? StatusLevel.warning
+          : StatusLevel.normal,
+      status == DeviceStatus.live,
+      'No connection to the coop',
+      'The app cannot read the coop data, so new problems would be missed.',
+      'Check the internet connection of this phone and the database URL.',
     );
     if (status != DeviceStatus.live || r == null) return out;
 

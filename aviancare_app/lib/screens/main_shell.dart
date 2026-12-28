@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/notifier.dart';
 import '../state/advisor_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/status_banner.dart';
 import 'advisor_screen.dart';
 import 'alerts_screen.dart';
 import 'care_screen.dart';
@@ -20,10 +22,12 @@ class MainShell extends StatefulWidget {
     required this.auth,
     required this.coop,
     required this.advisor,
+    this.notifier,
   });
   final AuthController auth;
   final CoopController coop;
   final AdvisorController advisor;
+  final Notifier? notifier;
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -49,17 +53,33 @@ class _MainShellState extends State<MainShell> {
       onResume: widget.coop.refresh,
       onHide: widget.coop.flush,
     );
+    widget.notifier?.tapped.addListener(_onNotificationTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onNotificationTap());
   }
 
   @override
   void dispose() {
+    widget.notifier?.tapped.removeListener(_onNotificationTap);
     _alerts.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
 
+  void _onNotificationTap() {
+    final tapped = widget.notifier?.tapped;
+    if (!mounted || tapped == null || !tapped.value) return;
+    tapped.value = false;
+    Navigator.popUntil(context, (r) => r.isFirst);
+    _openAlerts();
+  }
+
   void _popUp(CoopAlert a) {
     if (!mounted) return;
+    final notifier = widget.notifier;
+    if (notifier != null) {
+      notifier.show(a);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
@@ -109,8 +129,16 @@ class _MainShellState extends State<MainShell> {
       final user = widget.auth.user;
       if (user == null) return const SizedBox.shrink(); // signing out
       final coop = widget.coop;
+      final issues = coop.issues;
+      final page = switch (coop.level) {
+        StatusLevel.normal => AppColors.background,
+        StatusLevel.warning => AppColors.warningPage,
+        StatusLevel.critical => AppColors.criticalPage,
+      };
       return Scaffold(
+        backgroundColor: page,
         appBar: AppBar(
+          backgroundColor: page,
           centerTitle: false,
           toolbarHeight: 66,
           titleSpacing: 20,
@@ -141,26 +169,33 @@ class _MainShellState extends State<MainShell> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: IndexedStack(
-              index: _tab,
+            child: Column(
               children: [
-                DashboardScreen(
-                  coop: coop,
-                  user: user,
-                  onNavigate: _go,
-                  onOpenAlerts: _openAlerts,
-                ),
-                MonitoringScreen(coop: coop),
-                CareScreen(
-                  coop: coop,
-                  showHygiene: _hygiene,
-                  onChanged: (v) => setState(() => _hygiene = v),
-                ),
-                ProfileScreen(
-                  auth: widget.auth,
-                  user: user,
-                  coop: coop,
-                  advisor: widget.advisor,
+                StatusBanner(issues: issues, onTap: _openAlerts),
+                Expanded(
+                  child: IndexedStack(
+                    index: _tab,
+                    children: [
+                      DashboardScreen(
+                        coop: coop,
+                        user: user,
+                        onNavigate: _go,
+                        onOpenAlerts: _openAlerts,
+                      ),
+                      MonitoringScreen(coop: coop),
+                      CareScreen(
+                        coop: coop,
+                        showHygiene: _hygiene,
+                        onChanged: (v) => setState(() => _hygiene = v),
+                      ),
+                      ProfileScreen(
+                        auth: widget.auth,
+                        user: user,
+                        coop: coop,
+                        advisor: widget.advisor,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

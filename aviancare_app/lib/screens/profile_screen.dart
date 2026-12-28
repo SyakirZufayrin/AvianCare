@@ -128,9 +128,9 @@ class ProfileScreen extends StatelessWidget {
                 Icons.notifications_outlined,
                 color: AppColors.primary,
               ),
-              title: const Text('Alert pop-ups'),
+              title: const Text('Phone notifications'),
               subtitle: const Text(
-                'Shown while the app is open. Alerts are always recorded.',
+                'Vibrate and sound when action is needed. With the ESP32 as data source, also while the app is closed.',
               ),
               value: coop.settings.popupsEnabled,
               onChanged: coop.setPopups,
@@ -143,6 +143,7 @@ class ProfileScreen extends StatelessWidget {
         onPressed: () => _signOut(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.critical,
+          backgroundColor: AppColors.surface,
           minimumSize: const Size.fromHeight(50),
         ),
         icon: const Icon(Icons.logout_rounded),

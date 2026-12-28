@@ -10,6 +10,10 @@ class AppColors {
   static const Color accentDark = Color(0xFF89510B);
 
   static const Color background = Color(0xFFF5F6FC);
+
+  /// Page background when action is needed, and when it is critical.
+  static const Color warningPage = Color(0xFFFFCB7D);
+  static const Color criticalPage = Color(0xFFF28C8C);
   static const Color surface = Colors.white;
   static const Color surfaceVariant = Color(0xFFF4F5FB);
   static const Color textPrimary = Color(0xFF191E40);

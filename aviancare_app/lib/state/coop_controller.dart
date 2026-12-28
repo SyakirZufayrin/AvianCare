@@ -8,6 +8,13 @@ import '../models/models.dart';
 import '../services/coop_source.dart';
 import '../services/settings_store.dart';
 
+/// Something in the coop that needs attention right now.
+class CoopIssue {
+  final StatusLevel level;
+  final String text;
+  const CoopIssue(this.level, this.text);
+}
+
 typedef SourceFactory = CoopSource Function(SourceMode mode);
 
 /// Live coop state for one signed-in user, plus its saved history. Demo and
@@ -73,9 +80,68 @@ class CoopController extends ChangeNotifier {
   bool get cleaningDue => !_now().isBefore(nextCleaning);
   HygieneStatus get hygiene => CoopRules.hygiene(reading?.ammonia);
 
+  /// Current problems, most serious first.
+  List<CoopIssue> get issues {
+    final out = <CoopIssue>[];
+    // A problem hovering at its limit stays a warning until it has cleared.
+    void add(String key, StatusLevel now, String text) {
+      final level = now == StatusLevel.normal && _engine.active.containsKey(key)
+          ? StatusLevel.warning
+          : now;
+      if (level != StatusLevel.normal) out.add(CoopIssue(level, text));
+    }
+
+    if (_status == DeviceStatus.offline) {
+      out.add(const CoopIssue(StatusLevel.critical, 'Coop device offline'));
+    } else if (_status == DeviceStatus.unreachable) {
+      out.add(
+        const CoopIssue(StatusLevel.warning, 'No connection to Firebase'),
+      );
+    }
+    final r = reading;
+    if (r != null) {
+      final t = r.temperature, a = r.ammonia, f = r.feed, w = r.water;
+      if (t != null) {
+        add(
+          'temp',
+          CoopRules.temperature(t),
+          'Temperature ${t.toStringAsFixed(1)}°C',
+        );
+      }
+      if (a != null) {
+        add(
+          'ammonia',
+          CoopRules.ammonia(a),
+          'Ammonia ${a.toStringAsFixed(1)} ppm',
+        );
+      }
+      if (f != null) add('feed', CoopRules.resource(f), 'Feed ${f.round()}%');
+      if (w != null) add('water', CoopRules.resource(w), 'Water ${w.round()}%');
+      for (final key in _engine.active.keys) {
+        if (key.startsWith('fault-')) {
+          out.add(
+            CoopIssue(
+              StatusLevel.warning,
+              '${key.substring(6) == 'temp' ? 'Temperature' : key.substring(6, 7).toUpperCase() + key.substring(7)} sensor not responding',
+            ),
+          );
+        }
+      }
+    }
+    if (cleaningDue) {
+      out.add(const CoopIssue(StatusLevel.warning, 'Cleaning is due'));
+    }
+    return [
+      ...out.where((i) => i.level == StatusLevel.critical),
+      ...out.where((i) => i.level == StatusLevel.warning),
+    ];
+  }
+
+  StatusLevel get level => issues.firstOrNull?.level ?? StatusLevel.normal;
+
   final _newAlerts = StreamController<CoopAlert>.broadcast();
 
-  /// Alerts to pop up on screen.
+  /// Alerts to notify the user about.
   Stream<CoopAlert> get newAlerts => _newAlerts.stream;
 
   String get _key => 'coop.$userId.${_mode.name}';

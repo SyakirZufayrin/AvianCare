@@ -82,6 +82,8 @@ void main() {
       await settle(t); // until the message has gone
     }
     await tap(t, find.text('Profile').last);
+    await t.drag(find.text('Phone notifications'), const Offset(0, -600));
+    await settle(t);
     await tap(t, find.text('Log Out'));
     await tap(t, find.widgetWithText(TextButton, 'Log Out'));
     expect(find.text('Welcome back'), findsOneWidget);
@@ -121,6 +123,7 @@ void main() {
     sim.setScenario(DemoScenario.poorHygiene);
     await settle(t);
     expect(find.textContaining('High ammonia'), findsWidgets);
+    expect(find.text('Critical: act now'), findsOneWidget);
     await tap(t, find.byTooltip('Alerts'));
     expect(find.text('Unread (1)'), findsOneWidget);
     await tap(t, find.byTooltip('Mark all as read'));

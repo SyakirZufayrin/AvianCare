@@ -167,6 +167,55 @@ void main() {
       c.dispose();
     });
 
+    test('alerts once when the connection stays lost for 5 minutes', () {
+      final c = open();
+      void lost() =>
+          source.onUpdate!(const DeviceUpdate(DeviceStatus.unreachable));
+      lost();
+      clock = clock.add(const Duration(minutes: 4));
+      lost();
+      expect(c.alerts, isEmpty);
+      expect(c.level, StatusLevel.warning);
+      clock = clock.add(const Duration(minutes: 1));
+      lost();
+      clock = clock.add(const Duration(minutes: 9));
+      lost();
+      expect(c.alerts.single.title, 'No connection to the coop');
+      c.dispose();
+    });
+
+    test('page level follows the most serious current problem', () {
+      final c = open();
+      CoopReading at(double t, {double feed = 80}) => CoopReading(
+        temperature: t,
+        humidity: 60,
+        ammonia: 8,
+        feed: feed,
+        water: 80,
+      );
+      expect(c.level, StatusLevel.normal);
+      source.live(at(28));
+      expect(c.level, StatusLevel.normal);
+      source.live(at(28, feed: 20));
+      expect(c.level, StatusLevel.warning);
+      source.live(at(33.5, feed: 20));
+      expect(c.level, StatusLevel.critical);
+      expect(
+        [for (final i in c.issues) i.text],
+        ['Temperature 33.5°C', 'Feed 20%'],
+      );
+      source.live(at(29.8));
+      expect(c.level, StatusLevel.warning, reason: 'still at the limit');
+      source.live(at(28));
+      expect(c.level, StatusLevel.normal);
+      source.onUpdate!(const DeviceUpdate(DeviceStatus.offline));
+      expect(c.level, StatusLevel.critical);
+      source.live(at(28));
+      clock = clock.add(const Duration(days: 3));
+      expect(c.issues.single.text, 'Cleaning is due');
+      c.dispose();
+    });
+
     test('pop-ups can be turned off without losing alerts', () async {
       final c = open();
       final popups = <CoopAlert>[];
