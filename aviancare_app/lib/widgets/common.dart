@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../services/auth_service.dart';
+import '../theme/app_theme.dart';
+
+void showMessage(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
+      );
+
+String? validateEmail(String? v) =>
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '')
+    ? null
+    : 'Enter a valid email address';
+String? validatePassword(String? v) =>
+    (v?.length ?? 0) < 8 ? 'Use at least 8 characters' : null;
+String? validatePhone(String? v) =>
+    (v ?? '').replaceAll(RegExp(r'\D'), '').length < 9
+    ? 'Enter a valid phone number'
+    : null;
+String? Function(String?) validateRequired(String label) =>
+    (v) => (v?.trim().isEmpty ?? true) ? 'Enter $label' : null;
+
+(Color, Color) levelColors(StatusLevel level) => switch (level) {
+  StatusLevel.normal => (AppColors.normal, AppColors.normalBg),
+  StatusLevel.warning => (AppColors.warning, AppColors.warningBg),
+  StatusLevel.critical => (AppColors.critical, AppColors.criticalBg),
+};
+
+String levelLabel(StatusLevel level) => switch (level) {
+  StatusLevel.normal => 'Normal',
+  StatusLevel.warning => 'Warning',
+  StatusLevel.critical => 'Critical',
+};
+
+(String, StatusLevel) hygieneDisplay(HygieneStatus s) => switch (s) {
+  HygieneStatus.good => ('Good', StatusLevel.normal),
+  HygieneStatus.moderate => ('Clean soon', StatusLevel.warning),
+  HygieneStatus.poor => ('Clean now', StatusLevel.critical),
+  HygieneStatus.unknown => ('No sensor data', StatusLevel.warning),
+};
+
+String formatDateTime(DateTime t) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}:${two(t.minute)}';
+}
+
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.validator = validatePassword,
+    this.onSubmitted,
+  });
+  final TextEditingController controller;
+  final String label;
+  final FormFieldValidator<String> validator;
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: widget.controller,
+    obscureText: _hidden,
+    validator: widget.validator,
+    textInputAction: widget.onSubmitted == null
+        ? TextInputAction.next
+        : TextInputAction.done,
+    onFieldSubmitted: (_) => widget.onSubmitted?.call(),
+    decoration: InputDecoration(
+      labelText: widget.label,
+      prefixIcon: const Icon(Icons.lock_outline_rounded),
+      suffixIcon: IconButton(
+        tooltip: _hidden ? 'Show password' : 'Hide password',
+        onPressed: () => setState(() => _hidden = !_hidden),
+        icon: Icon(
+          _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+        ),
+      ),
+    ),
+  );
+}
+
+/// A validated form that shows progress and errors while it submits.
+class AsyncForm extends StatefulWidget {
+  const AsyncForm({
+    super.key,
+    required this.fields,
+    required this.submitLabel,
+    required this.onSubmit,
+  });
+
+  /// Receives the submit callback, for the last field's keyboard action.
+  final List<Widget> Function(VoidCallback submit) fields;
+  final String submitLabel;
+  final Future<void> Function() onSubmit;
+
+  @override
+  State<AsyncForm> createState() => _AsyncFormState();
+}
+
+class _AsyncFormState extends State<AsyncForm> {
+  final _form = GlobalKey<FormState>();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    if (_busy || !_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    // Let the progress indicator appear before the password is hashed.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    String? error;
+    try {
+      await widget.onSubmit();
+    } on AuthException catch (e) {
+      error = e.message;
+    } catch (_) {
+      error = 'Something went wrong. Please try again.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Form(
+    key: _form,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final f in widget.fields(_submit)) ...[
+          f,
+          const SizedBox(height: 14),
+        ],
+        if (_error != null) ...[
+          Text(
+            _error!,
+            style: const TextStyle(
+              color: AppColors.critical,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+        ElevatedButton(
+          onPressed: _busy ? null : _submit,
+          child: _busy
+              ? const SizedBox.square(
+                  dimension: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                )
+              : Text(widget.submitLabel),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A scrollable page of forms or settings, kept readable on wide screens.
+class FormPage extends StatelessWidget {
+  const FormPage({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
+          children: children,
+        ),
+      ),
+    ),
+  );
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState(this.icon, this.text, {super.key});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 20),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 34, color: AppColors.textSecondary),
+        const SizedBox(height: 8),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A scrolling bottom sheet that stays above the keyboard.
+Future<T?> showAppSheet<T>(
+  BuildContext context,
+  String title,
+  Widget Function(BuildContext) body,
+) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  backgroundColor: AppColors.surface,
+  builder: (ctx) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      0,
+      20,
+      24 + MediaQuery.viewInsetsOf(ctx).bottom,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 14),
+        body(ctx),
+      ],
+    ),
+  ),
+);

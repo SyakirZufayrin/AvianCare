@@ -1,0 +1,222 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../state/advisor_controller.dart';
+import '../state/auth_controller.dart';
+import '../state/coop_controller.dart';
+import '../theme/app_theme.dart';
+import 'advisor_screen.dart';
+import 'alerts_screen.dart';
+import 'care_screen.dart';
+import 'dashboard_screen.dart';
+import 'monitoring_screen.dart';
+import 'profile_screen.dart';
+
+class MainShell extends StatefulWidget {
+  const MainShell({
+    super.key,
+    required this.auth,
+    required this.coop,
+    required this.advisor,
+  });
+  final AuthController auth;
+  final CoopController coop;
+  final AdvisorController advisor;
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _tab = 0;
+  bool _hygiene = false;
+  late final StreamSubscription<CoopAlert> _alerts;
+  late final AppLifecycleListener _lifecycle;
+
+  static const _titles = [
+    'AvianCare',
+    'Monitoring',
+    'Cooling & Hygiene',
+    'Profile',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _alerts = widget.coop.newAlerts.listen(_popUp);
+    _lifecycle = AppLifecycleListener(
+      onResume: widget.coop.refresh,
+      onHide: widget.coop.flush,
+    );
+  }
+
+  @override
+  void dispose() {
+    _alerts.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _popUp(CoopAlert a) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        persist: false,
+        backgroundColor: a.severity == StatusLevel.critical
+            ? AppColors.critical
+            : AppColors.primaryDeep,
+        content: Text('${a.title}: ${a.message}'),
+        action: SnackBarAction(
+          label: 'View',
+          textColor: AppColors.accent,
+          onPressed: _openAlerts,
+        ),
+      ),
+    );
+  }
+
+  void _openAlerts() {
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => AlertsScreen(coop: widget.coop)),
+    );
+  }
+
+  void _openAdvisor() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => AdvisorScreen(
+        advisor: widget.advisor,
+        coop: widget.coop,
+        user: widget.auth.user!,
+      ),
+    ),
+  );
+
+  void _go(int tab, {bool hygiene = false}) => setState(() {
+    _tab = tab;
+    if (tab == 2) _hygiene = hygiene;
+  });
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([widget.coop, widget.auth, widget.advisor]),
+    builder: (context, _) {
+      final user = widget.auth.user;
+      if (user == null) return const SizedBox.shrink(); // signing out
+      final coop = widget.coop;
+      return Scaffold(
+        appBar: AppBar(
+          centerTitle: false,
+          toolbarHeight: 66,
+          titleSpacing: 20,
+          title: Text(
+            _titles[_tab],
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 22,
+              letterSpacing: -0.8,
+            ),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                onPressed: _openAlerts,
+                tooltip: 'Alerts',
+                icon: Badge(
+                  isLabelVisible: coop.unread > 0,
+                  label: Text('${coop.unread}'),
+                  backgroundColor: AppColors.critical,
+                  child: const Icon(Icons.notifications_outlined, size: 26),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                DashboardScreen(
+                  coop: coop,
+                  user: user,
+                  onNavigate: _go,
+                  onOpenAlerts: _openAlerts,
+                ),
+                MonitoringScreen(coop: coop),
+                CareScreen(
+                  coop: coop,
+                  showHygiene: _hygiene,
+                  onChanged: (v) => setState(() => _hygiene = v),
+                ),
+                ProfileScreen(
+                  auth: widget.auth,
+                  user: user,
+                  coop: coop,
+                  advisor: widget.advisor,
+                ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.border)),
+          ),
+          child: NavigationBar(
+            height: 74,
+            selectedIndex: _tab < 2 ? _tab : _tab + 1,
+            onDestinationSelected: (i) {
+              if (i == 2) {
+                _openAdvisor();
+              } else {
+                setState(() => _tab = i > 2 ? i - 1 : i);
+              }
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.sensors_outlined),
+                selectedIcon: Icon(Icons.sensors_rounded),
+                label: 'Monitor',
+              ),
+              NavigationDestination(
+                icon: CircleAvatar(
+                  radius: 17,
+                  backgroundColor: AppColors.primary,
+                  child: Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Colors.white,
+                    size: 19,
+                  ),
+                ),
+                label: 'AI Advisor',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.health_and_safety_outlined),
+                selectedIcon: Icon(Icons.health_and_safety_rounded),
+                label: 'Care',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: 'Profile',
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}

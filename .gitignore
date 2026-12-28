@@ -1,0 +1,18 @@
+# Secrets: never publish these
+secrets.h
+dart_defines.json
+.env*
+google-services.json
+key.properties
+*.jks
+*.keystore
+
+# Build output and local files
+build/
+.dart_tool/
+.gradle/
+.kotlin/
+.idea/
+local.properties
+*.apk
+*.log
