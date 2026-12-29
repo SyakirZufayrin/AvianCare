@@ -87,24 +87,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
   bool _unreadOnly = false;
 
   Future<void> _clear() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete all alerts?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete all'),
-          ),
-        ],
-      ),
-    );
-    if (yes == true) widget.coop.clearAlerts();
+    if (await confirmDelete(context, 'Delete all alerts?', 'Delete all')) {
+      widget.coop.clearAlerts();
+    }
   }
 
   @override

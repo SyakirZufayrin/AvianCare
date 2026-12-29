@@ -63,6 +63,10 @@ class CoopController extends ChangeNotifier {
   List<HistorySample> _samples = [];
   List<ActuatorEvent> _events = [];
   List<CleaningRecord> _cleanings = [];
+
+  /// Last known switch states, kept apart so clearing the activity list does
+  /// not make a running fan look newly switched on.
+  bool? _fanWasOn, _pumpWasOn;
   List<CoopAlert> _alerts = [];
   late DateTime _since;
   DateTime? _remindedAt;
@@ -178,6 +182,11 @@ class CoopController extends ChangeNotifier {
     _events = list('events', ActuatorEvent.fromJson);
     _cleanings = list('cleanings', CleaningRecord.fromJson);
     _alerts = list('alerts', CoopAlert.fromJson);
+    bool? wasOn(String key, bool isFan) =>
+        j[key] as bool? ??
+        _events.where((e) => e.isFan == isFan).firstOrNull?.on;
+    _fanWasOn = wasOn('fanOn', true);
+    _pumpWasOn = wasOn('pumpOn', false);
     _since = time('since') ?? _now();
     _remindedAt = time('remindedAt');
     _lastSeen = time('lastSeen');
@@ -198,6 +207,8 @@ class CoopController extends ChangeNotifier {
       jsonEncode({
         'samples': _samples,
         'events': _events,
+        'fanOn': _fanWasOn,
+        'pumpOn': _pumpWasOn,
         'cleanings': _cleanings,
         'alerts': _alerts,
         'activeAlerts': _engine.active,
@@ -222,7 +233,7 @@ class CoopController extends ChangeNotifier {
     _status = u.status;
     _problem = u.problem;
     if (r != null) {
-      _trackActuators(_last, r, now);
+      _trackActuators(r, now);
       _last = r;
       _lastSeen = now;
       _sample(r, now);
@@ -236,22 +247,19 @@ class CoopController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _trackActuators(CoopReading? before, CoopReading r, DateTime now) {
-    void track(bool isFan, bool? before, bool on, double? value) {
-      // On the first reading, compare with the last recorded switch.
-      final was =
-          before ??
-          _events.where((e) => e.isFan == isFan).firstOrNull?.on ??
-          false;
-      if (was == on) return;
+  void _trackActuators(CoopReading r, DateTime now) {
+    void track(bool isFan, bool? was, bool on, double? value) {
+      if ((was ?? false) == on) return;
       _prepend(
         _events,
         ActuatorEvent(isFan: isFan, on: on, value: value, time: now),
       );
     }
 
-    track(true, before?.fanOn, r.fanOn, r.temperature);
-    track(false, before?.pumpOn, r.pumpOn, r.water);
+    track(true, _fanWasOn, r.fanOn, r.temperature);
+    track(false, _pumpWasOn, r.pumpOn, r.water);
+    _fanWasOn = r.fanOn;
+    _pumpWasOn = r.pumpOn;
   }
 
   void _sample(CoopReading r, DateTime now) {
@@ -340,6 +348,11 @@ class CoopController extends ChangeNotifier {
 
   void deleteAlert(String id) {
     _alerts.removeWhere((a) => a.id == id);
+    _changed();
+  }
+
+  void clearEvents() {
+    _events.clear();
     _changed();
   }
 

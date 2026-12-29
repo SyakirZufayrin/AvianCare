@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../logic/coop_rules.dart';
@@ -43,17 +45,41 @@ class CareScreen extends StatelessWidget {
       Expanded(
         child: RefreshIndicator(
           onRefresh: coop.refresh,
-          child: ListView(
+          // The history fills the rest of the screen and scrolls by itself.
+          // Where little room is left, the page scrolls to reach it.
+          child: CustomScrollView(
             key: ValueKey(showHygiene),
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
-            children: showHygiene ? _hygiene(context) : _cooling(),
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+                sliver: SliverList.list(
+                  children: showHygiene ? _hygiene(context) : _cooling(context),
+                ),
+              ),
+              SliverLayoutBuilder(
+                builder: (_, c) => SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: max(
+                      260,
+                      c.viewportMainAxisExtent - c.precedingScrollExtent,
+                    ),
+                    child: ListView(
+                      primary: false,
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+                      children: showHygiene ? _cleanings() : _activity(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     ],
   );
 
-  List<Widget> _cooling() {
+  List<Widget> _cooling(BuildContext context) {
     final r = coop.reading;
     return [
       _hero(
@@ -100,29 +126,35 @@ class CareScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 20),
-      const SectionHeader(title: 'Recent activity'),
-      const SizedBox(height: 10),
-      if (coop.events.isEmpty)
-        const Card(
-          child: EmptyState(
-            Icons.history_rounded,
-            'Fan and pump activity will be listed here.',
-          ),
-        ),
-      for (final e in coop.events)
-        _record(
-          e.isFan ? Icons.wind_power_rounded : Icons.water_rounded,
-          e.on ? AppColors.warning : AppColors.primary,
-          '${e.isFan ? 'Fan' : 'Pump'} turned ${e.on ? 'on' : 'off'}',
-          e.value == null
-              ? formatDateTime(e.time)
-              : e.isFan
-              ? 'At ${e.value!.toStringAsFixed(1)}°C'
-              : 'Water at ${e.value!.round()}%',
-          e.time,
-        ),
+      SectionHeader(
+        title: 'Recent activity',
+        actionLabel: 'Clear',
+        onAction: coop.events.isEmpty ? null : () => _clearActivity(context),
+      ),
     ];
   }
+
+  List<Widget> _activity() => [
+    if (coop.events.isEmpty)
+      const Card(
+        child: EmptyState(
+          Icons.history_rounded,
+          'Fan and pump activity will be listed here.',
+        ),
+      ),
+    for (final e in coop.events)
+      _record(
+        e.isFan ? Icons.wind_power_rounded : Icons.water_rounded,
+        e.on ? AppColors.warning : AppColors.primary,
+        '${e.isFan ? 'Fan' : 'Pump'} turned ${e.on ? 'on' : 'off'}',
+        e.value == null
+            ? formatDateTime(e.time)
+            : e.isFan
+            ? 'At ${e.value!.toStringAsFixed(1)}°C'
+            : 'Water at ${e.value!.round()}%',
+        e.time,
+      ),
+  ];
 
   List<Widget> _hygiene(BuildContext context) {
     final r = coop.reading;
@@ -189,23 +221,31 @@ class CareScreen extends StatelessWidget {
       ),
       const SizedBox(height: 20),
       const SectionHeader(title: 'Cleaning history'),
-      const SizedBox(height: 10),
-      if (coop.cleanings.isEmpty)
-        const Card(
-          child: EmptyState(
-            Icons.cleaning_services_outlined,
-            'Cleanings you record will be listed here.',
-          ),
-        ),
-      for (final c in coop.cleanings)
-        _record(
-          Icons.check_rounded,
-          AppColors.normal,
-          c.note.isEmpty ? 'Coop cleaned' : c.note,
-          '${formatDateTime(c.time)}${c.ammonia == null ? '' : ' · ${c.ammonia!.toStringAsFixed(1)} ppm before'}',
-          c.time,
-        ),
     ];
+  }
+
+  List<Widget> _cleanings() => [
+    if (coop.cleanings.isEmpty)
+      const Card(
+        child: EmptyState(
+          Icons.cleaning_services_outlined,
+          'Cleanings you record will be listed here.',
+        ),
+      ),
+    for (final c in coop.cleanings)
+      _record(
+        Icons.check_rounded,
+        AppColors.normal,
+        c.note.isEmpty ? 'Coop cleaned' : c.note,
+        '${formatDateTime(c.time)}${c.ammonia == null ? '' : ' · ${c.ammonia!.toStringAsFixed(1)} ppm before'}',
+        c.time,
+      ),
+  ];
+
+  Future<void> _clearActivity(BuildContext context) async {
+    if (await confirmDelete(context, 'Clear recent activity?', 'Clear')) {
+      coop.clearEvents();
+    }
   }
 
   Future<void> _recordCleaning(BuildContext context) async {

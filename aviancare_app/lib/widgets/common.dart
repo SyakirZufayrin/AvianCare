@@ -216,6 +216,31 @@ class EmptyState extends StatelessWidget {
   );
 }
 
+/// Asks before something is deleted for good.
+Future<bool> confirmDelete(
+  BuildContext context,
+  String title,
+  String action,
+) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
 /// A scrolling bottom sheet that stays above the keyboard.
 Future<T?> showAppSheet<T>(
   BuildContext context,

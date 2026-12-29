@@ -121,6 +121,20 @@ void main() {
       c.dispose();
     });
 
+    test('clearing activity does not invent a switch after a restart', () {
+      var c = open();
+      source.live(const CoopReading(temperature: 34, fanOn: true));
+      expect(c.events, hasLength(1));
+      c.clearEvents();
+      c.dispose();
+      c = open();
+      source.live(const CoopReading(temperature: 34, fanOn: true));
+      expect(c.events, isEmpty, reason: 'the fan was already on');
+      source.live(fine);
+      expect(c.events.single.on, isFalse);
+      c.dispose();
+    });
+
     test('everything survives a restart; demo and real stay apart', () async {
       var c = open();
       source.live(const CoopReading(temperature: 34, fanOn: true));

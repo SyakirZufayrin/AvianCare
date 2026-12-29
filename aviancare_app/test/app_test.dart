@@ -161,6 +161,59 @@ void main() {
     });
   }
 
+  testWidgets('only the activity list scrolls, and it can be cleared', (
+    t,
+  ) async {
+    await start(t, size: const Size(360, 1200));
+    await register(t);
+    for (var i = 0; i < 8; i++) {
+      sim.setScenario(i.isEven ? DemoScenario.hotWeather : DemoScenario.normal);
+      for (var j = 0; j < 25; j++) {
+        await settle(t);
+      }
+    }
+    await tap(t, find.text('Care').last);
+    final box = find.ancestor(
+      of: find.textContaining('turned').first,
+      matching: find.byType(ListView),
+    );
+    final title = t.getTopLeft(find.text('Recent activity'));
+    final first = t.getTopLeft(
+      find.descendant(of: box, matching: find.byType(ListTile)).first,
+    );
+    expect(
+      t.getBottomLeft(box).dy,
+      t.getTopLeft(find.byType(NavigationBar)).dy,
+      reason: 'the list reaches the bottom',
+    );
+    await t.drag(box, const Offset(0, -150));
+    await t.pump();
+    expect(t.getTopLeft(find.text('Recent activity')), title);
+    expect(
+      find
+          .descendant(of: box, matching: find.byType(ListTile))
+          .evaluate()
+          .any(
+            (e) =>
+                (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dy <
+                first.dy,
+          ),
+      isTrue,
+    );
+
+    await tap(t, find.text('Clear'));
+    await tap(t, find.text('Cancel'));
+    expect(find.byType(ListTile), findsWidgets);
+    await tap(t, find.text('Clear'));
+    await tap(t, find.text('Clear').last);
+    expect(
+      find.text('Fan and pump activity will be listed here.'),
+      findsOneWidget,
+    );
+    expect(find.text('Clear'), findsNothing);
+    await finish(t);
+  });
+
   testWidgets('alerts, cleaning and advisor work', (t) async {
     await start(t);
     await register(t);
