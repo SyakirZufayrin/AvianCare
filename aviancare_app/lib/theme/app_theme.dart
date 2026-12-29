@@ -12,8 +12,12 @@ class AppColors {
   static const Color background = Color(0xFFF5F6FC);
 
   /// Page background when action is needed, and when it is critical.
-  static const Color warningPage = Color(0xFFFFCB7D);
-  static const Color criticalPage = Color(0xFFF28C8C);
+  static const Color warningPage = Color(0xFFFF9500);
+  static const Color criticalPage = Color(0xFFFF3B3B);
+
+  /// Banner on those pages: dark enough to stand out from them.
+  static const Color warningBanner = Color(0xFF7A3300);
+  static const Color criticalBanner = Color(0xFF8A0F24);
   static const Color surface = Colors.white;
   static const Color surfaceVariant = Color(0xFFF4F5FB);
   static const Color textPrimary = Color(0xFF191E40);

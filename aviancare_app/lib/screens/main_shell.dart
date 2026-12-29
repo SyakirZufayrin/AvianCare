@@ -159,7 +159,9 @@ class _MainShellState extends State<MainShell> {
                 icon: Badge(
                   isLabelVisible: coop.unread > 0,
                   label: Text('${coop.unread}'),
-                  backgroundColor: AppColors.critical,
+                  backgroundColor: coop.level == StatusLevel.normal
+                      ? AppColors.critical
+                      : AppColors.criticalBanner,
                   child: const Icon(Icons.notifications_outlined, size: 26),
                 ),
               ),
@@ -169,35 +171,39 @@ class _MainShellState extends State<MainShell> {
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(
-              children: [
-                StatusBanner(issues: issues, onTap: _openAlerts),
-                Expanded(
-                  child: IndexedStack(
-                    index: _tab,
-                    children: [
-                      DashboardScreen(
-                        coop: coop,
-                        user: user,
-                        onNavigate: _go,
-                        onOpenAlerts: _openAlerts,
-                      ),
-                      MonitoringScreen(coop: coop),
-                      CareScreen(
-                        coop: coop,
-                        showHygiene: _hygiene,
-                        onChanged: (v) => setState(() => _hygiene = v),
-                      ),
-                      ProfileScreen(
-                        auth: widget.auth,
-                        user: user,
-                        coop: coop,
-                        advisor: widget.advisor,
-                      ),
-                    ],
+            // Text placed directly on the page must stay readable on orange and red.
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: AppColors.textPrimary),
+              child: Column(
+                children: [
+                  StatusBanner(issues: issues, onTap: _openAlerts),
+                  Expanded(
+                    child: IndexedStack(
+                      index: _tab,
+                      children: [
+                        DashboardScreen(
+                          coop: coop,
+                          user: user,
+                          onNavigate: _go,
+                          onOpenAlerts: _openAlerts,
+                        ),
+                        MonitoringScreen(coop: coop),
+                        CareScreen(
+                          coop: coop,
+                          showHygiene: _hygiene,
+                          onChanged: (v) => setState(() => _hygiene = v),
+                        ),
+                        ProfileScreen(
+                          auth: widget.auth,
+                          user: user,
+                          coop: coop,
+                          advisor: widget.advisor,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

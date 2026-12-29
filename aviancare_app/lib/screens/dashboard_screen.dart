@@ -335,7 +335,16 @@ class SourceRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.circle, size: 10, color: levelColors(level).$1),
+            // White ring: the dot must also show on an orange or red page.
+            Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: levelColors(level).$1,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -348,17 +357,20 @@ class SourceRow extends StatelessWidget {
               ),
             ),
             IconButton(
+              color: AppColors.textPrimary,
               tooltip: 'Data source',
               onPressed: () => showSourceSheet(context, coop),
               icon: const Icon(Icons.cloud_outlined),
             ),
             IconButton(
+              color: AppColors.textPrimary,
               tooltip: 'Refresh',
               onPressed: coop.refresh,
               icon: const Icon(Icons.sync_rounded),
             ),
             if (coop.mode == SourceMode.demo)
               IconButton(
+                color: AppColors.textPrimary,
                 tooltip: 'Demo conditions',
                 onPressed: () => showScenarioSheet(context, coop),
                 icon: const Icon(Icons.tune_rounded),

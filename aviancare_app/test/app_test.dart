@@ -3,6 +3,7 @@ import 'package:aviancare/services/auth_service.dart';
 import 'package:aviancare/services/coop_source.dart';
 import 'package:aviancare/services/settings_store.dart';
 import 'package:aviancare/state/auth_controller.dart';
+import 'package:aviancare/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +118,49 @@ void main() {
     });
   }
 
+  for (final width in const [360.0, 800.0]) {
+    testWidgets('text and icons stay readable on every colour at ${width}px', (
+      t,
+    ) async {
+      await start(t, size: Size(width, 2400));
+      await register(t);
+      final pages = <Color>{};
+      final hidden = <String>{};
+      for (final s in DemoScenario.values) {
+        sim.setScenario(s);
+        for (var i = 0; i < 25; i++) {
+          await settle(t);
+        }
+        for (final tab in ['Monitor', 'Care', 'Hygiene', 'Profile', 'Home']) {
+          await tap(t, find.text(tab).last);
+          pages.add(
+            t.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor!,
+          );
+          for (final e in find.byType(RichText).evaluate()) {
+            final span = (e.widget as RichText).text;
+            final icon = span.style?.fontFamily?.contains('Icons') ?? false;
+            final ratio = worstContrast(e, span.style!.color!);
+            if (ratio < (icon ? 3 : 4.5)) {
+              hidden.add(
+                '${s.name}/$tab "${icon ? 'icon' : span.toPlainText()}" '
+                '${ratio.toStringAsFixed(1)}',
+              );
+            }
+          }
+        }
+        await tap(t, find.text('Care').last);
+        await tap(t, find.text('Cooling').last);
+      }
+      expect(pages, {
+        AppColors.background,
+        AppColors.warningPage,
+        AppColors.criticalPage,
+      });
+      expect(hidden, isEmpty, reason: hidden.join('\n'));
+      await finish(t);
+    });
+  }
+
   testWidgets('alerts, cleaning and advisor work', (t) async {
     await start(t);
     await register(t);
@@ -143,4 +187,69 @@ void main() {
     expect(find.textContaining('lethargy'), findsOneWidget);
     await finish(t);
   });
+}
+
+/// Lowest contrast between [text] and what is painted behind [e].
+double worstContrast(Element e, Color text) {
+  final layers = <List<Color>>[];
+  e.visitAncestorElements((a) {
+    final w = a.widget;
+    final d = w is DecoratedBox ? w.decoration : null;
+    final colors = switch (w) {
+      ColoredBox() => [w.color],
+      Material() when w.type != MaterialType.transparency => [?w.color],
+      _ => switch (d) {
+        BoxDecoration(:final LinearGradient gradient?) => gradientBehind(
+          gradient,
+          a.renderObject! as RenderBox,
+          e.renderObject! as RenderBox,
+        ),
+        BoxDecoration(:final color?) => [color],
+        ShapeDecoration(:final color?) => [color],
+        _ => <Color>[],
+      },
+    };
+    if (colors.isNotEmpty) layers.add(colors);
+    return colors.isEmpty || colors.any((c) => c.a < 1);
+  });
+  var behind = <Color>[Colors.white];
+  for (final layer in layers.reversed) {
+    behind = [
+      for (final b in behind)
+        for (final c in layer) Color.alphaBlend(c, b),
+    ];
+  }
+  return behind
+      .map((b) {
+        final x = Color.alphaBlend(text, b).computeLuminance() + .05;
+        final y = b.computeLuminance() + .05;
+        return x > y ? x / y : y / x;
+      })
+      .reduce((a, b) => a < b ? a : b);
+}
+
+/// Colours of an evenly spaced [g], painted on [box], at the corners of [text].
+List<Color> gradientBehind(LinearGradient g, RenderBox box, RenderBox text) {
+  final from = (g.begin as Alignment).alongSize(box.size);
+  final line = (g.end as Alignment).alongSize(box.size) - from;
+  final area = text.localToGlobal(Offset.zero, ancestor: box) & text.size;
+  return [
+    for (final p in [
+      area.topLeft,
+      area.topRight,
+      area.bottomLeft,
+      area.bottomRight,
+    ])
+      () {
+        final d = p - from;
+        final t =
+            ((d.dx * line.dx + d.dy * line.dy) / line.distanceSquared).clamp(
+              0.0,
+              1.0,
+            ) *
+            (g.colors.length - 1);
+        final i = t.floor().clamp(0, g.colors.length - 2);
+        return Color.lerp(g.colors[i], g.colors[i + 1], t - i)!;
+      }(),
+  ];
 }

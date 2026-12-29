@@ -72,10 +72,15 @@ class _HistoryChartState extends State<HistoryChart> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonHideUnderline(
+            // On a narrow phone the period buttons move below the name.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
+                children: [
+                  DropdownButtonHideUnderline(
                     child: DropdownButton<Metric>(
                       value: _metric,
                       isDense: true,
@@ -86,28 +91,30 @@ class _HistoryChartState extends State<HistoryChart> {
                       onChanged: (m) => setState(() => _metric = m!),
                     ),
                   ),
-                ),
-                for (final h in const [1, 6, 24])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ChoiceChip(
-                      label: Text('${h}h'),
-                      showCheckmark: false,
-                      selected: _hours == h,
-                      onSelected: (_) => setState(() => _hours = h),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final h in const [1, 6, 24])
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: ChoiceChip(
+                            label: Text('${h}h'),
+                            showCheckmark: false,
+                            selected: _hours == h,
+                            onSelected: (_) => setState(() => _hours = h),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             if (values.length < 2)
-              const SizedBox(
-                height: 170,
-                child: Center(
-                  child: EmptyState(
-                    Icons.show_chart_rounded,
-                    'Readings are recorded while the app is open. The chart appears shortly.',
-                  ),
+              const Center(
+                child: EmptyState(
+                  Icons.show_chart_rounded,
+                  'Readings are recorded while the app is open. The chart appears shortly.',
                 ),
               )
             else ...[
