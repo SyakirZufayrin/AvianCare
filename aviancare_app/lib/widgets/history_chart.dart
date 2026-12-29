@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -68,7 +70,7 @@ class _HistoryChartState extends State<HistoryChart> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -120,14 +122,17 @@ class _HistoryChartState extends State<HistoryChart> {
             else ...[
               SizedBox(height: 170, child: _chart(spots, values)),
               const SizedBox(height: 10),
-              Text(
-                'Low ${_format(values.reduce((a, b) => a < b ? a : b))}   ·   '
-                'Average ${_format(values.reduce((a, b) => a + b) / values.length)}   ·   '
-                'High ${_format(values.reduce((a, b) => a > b ? a : b))}',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                ),
+              Row(
+                children: [
+                  _stat('Low', values.reduce(min)),
+                  const SizedBox(width: 8),
+                  _stat(
+                    'Average',
+                    values.reduce((a, b) => a + b) / values.length,
+                  ),
+                  const SizedBox(width: 8),
+                  _stat('High', values.reduce(max)),
+                ],
               ),
             ],
           ],
@@ -135,6 +140,32 @@ class _HistoryChartState extends State<HistoryChart> {
       ),
     );
   }
+
+  Widget _stat(String label, double v) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _format(v),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   String _format(double v) => '${v.toStringAsFixed(1)} ${_metric.unit}';
 
@@ -210,11 +241,19 @@ class _HistoryChartState extends State<HistoryChart> {
           LineChartBarData(
             spots: spots,
             color: AppColors.primary,
-            barWidth: 2,
+            barWidth: 3,
+            isStrokeCapRound: true,
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: AppColors.primary.withValues(alpha: 0.08),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.primary.withValues(alpha: .28),
+                  AppColors.primary.withValues(alpha: .02),
+                ],
+              ),
             ),
           ),
         ],

@@ -141,16 +141,20 @@ class _MainShellState extends State<MainShell> {
             _titles[_tab],
             style: const TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: 22,
+              fontSize: 25,
               letterSpacing: -0.8,
             ),
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsets.only(right: 14),
               child: IconButton(
                 onPressed: _openAlerts,
                 tooltip: 'Alerts',
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.surface,
+                  fixedSize: const Size.square(46),
+                ),
                 icon: Badge(
                   isLabelVisible: coop.unread > 0,
                   label: Text('${coop.unread}'),
@@ -208,38 +212,50 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.border)),
-          ),
-          child: NavigationBar(
-            height: 74,
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard_rounded),
-                label: 'Home',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.sensors_outlined),
-                selectedIcon: Icon(Icons.sensors_rounded),
-                label: 'Monitor',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.health_and_safety_outlined),
-                selectedIcon: Icon(Icons.health_and_safety_rounded),
-                label: 'Care',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: 'Profile',
+          decoration: BoxDecoration(
+            borderRadius: _navCorners,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryDeep.withValues(alpha: .12),
+                blurRadius: 18,
+                offset: const Offset(0, -4),
               ),
             ],
+          ),
+          child: ClipRRect(
+            borderRadius: _navCorners,
+            child: NavigationBar(
+              height: 74,
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.dashboard_outlined),
+                  selectedIcon: Icon(Icons.dashboard_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.sensors_outlined),
+                  selectedIcon: Icon(Icons.sensors_rounded),
+                  label: 'Monitor',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.health_and_safety_outlined),
+                  selectedIcon: Icon(Icons.health_and_safety_rounded),
+                  label: 'Care',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: 'Profile',
+                ),
+              ],
+            ),
           ),
         ),
       );
     },
   );
 }
+
+const _navCorners = BorderRadius.vertical(top: Radius.circular(26));

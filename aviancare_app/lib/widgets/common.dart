@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import 'status_widgets.dart';
 
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
@@ -174,8 +175,16 @@ class _AsyncFormState extends State<AsyncForm> {
 
 /// A scrollable page of forms or settings, kept readable on wide screens.
 class FormPage extends StatelessWidget {
-  const FormPage({super.key, required this.title, required this.children});
+  const FormPage({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.intro,
+    required this.children,
+  });
   final String title;
+  final IconData icon;
+  final String intro;
   final List<Widget> children;
 
   @override
@@ -186,7 +195,21 @@ class FormPage extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 520),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
-          children: children,
+          children: [
+            Center(child: IconBadge(icon, AppColors.primary, size: 68)),
+            const SizedBox(height: 12),
+            Text(intro, textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: children,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),
@@ -204,8 +227,12 @@ class EmptyState extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 34, color: AppColors.textSecondary),
-        const SizedBox(height: 8),
+        CircleAvatar(
+          radius: 30,
+          backgroundColor: AppColors.primaryLight,
+          child: Icon(icon, size: 30, color: AppColors.primary),
+        ),
+        const SizedBox(height: 12),
         Text(
           text,
           textAlign: TextAlign.center,

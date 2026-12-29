@@ -35,10 +35,8 @@ void showScenarioSheet(BuildContext context, CoopController coop) =>
           for (final s in DemoScenario.values)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(
-                s.label,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
+              leading: _scenarioBadge(s),
+              title: Text(s.label),
               subtitle: Text(s.detail),
               trailing: coop.scenario == s
                   ? const Icon(Icons.check_circle, color: AppColors.primary)
@@ -51,6 +49,30 @@ void showScenarioSheet(BuildContext context, CoopController coop) =>
         ],
       ),
     );
+
+Widget _scenarioBadge(DemoScenario s) => switch (s) {
+  DemoScenario.normal => const IconBadge(Icons.check_rounded, AppColors.normal),
+  DemoScenario.hotWeather => const IconBadge(
+    Icons.wb_sunny_rounded,
+    AppColors.warning,
+  ),
+  DemoScenario.poorHygiene => const IconBadge(
+    Icons.air_rounded,
+    AppColors.critical,
+  ),
+  DemoScenario.lowResources => const IconBadge(
+    Icons.water_drop_rounded,
+    AppColors.info,
+  ),
+  DemoScenario.noAmmoniaSensor => const IconBadge(
+    Icons.sensors_off_rounded,
+    AppColors.accentDark,
+  ),
+  DemoScenario.deviceOffline => const IconBadge(
+    Icons.wifi_off_rounded,
+    AppColors.textSecondary,
+  ),
+};
 
 void showSourceSheet(BuildContext context, CoopController coop) =>
     showAppSheet<void>(context, 'Data source', (_) => _SourceForm(coop));

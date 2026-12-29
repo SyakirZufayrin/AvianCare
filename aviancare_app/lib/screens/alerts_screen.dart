@@ -22,18 +22,41 @@ void showAlertDetails(BuildContext context, CoopAlert a) => showAppSheet<void>(
   (_) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      StatusBadge(label: levelLabel(a.severity), level: a.severity),
-      const SizedBox(height: 12),
+      Row(
+        children: [
+          IconBadge(alertIcon(a.type), levelColors(a.severity).$1, size: 48),
+          const SizedBox(width: 12),
+          StatusBadge(label: levelLabel(a.severity), level: a.severity),
+        ],
+      ),
+      const SizedBox(height: 14),
       Text(a.message),
       const SizedBox(height: 14),
-      const Text(
-        'What to do',
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.primaryLight,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'What to do',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryDark,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              a.action,
+              style: const TextStyle(color: AppColors.textPrimary),
+            ),
+          ],
         ),
       ),
-      Text(a.action),
       const SizedBox(height: 14),
       Text(formatDateTime(a.time), style: const TextStyle(fontSize: 12)),
     ],
@@ -47,21 +70,18 @@ class AlertTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fg, bg) = levelColors(alert.severity);
+    final (fg, _) = levelColors(alert.severity);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Card(
         color: alert.isRead ? AppColors.surface : AppColors.primaryLight,
         child: ListTile(
           onTap: onTap,
-          leading: CircleAvatar(
-            backgroundColor: bg,
-            child: Icon(alertIcon(alert.type), color: fg, size: 20),
-          ),
+          leading: IconBadge(alertIcon(alert.type), fg),
           title: Text(
             alert.title,
             style: TextStyle(
-              fontWeight: alert.isRead ? FontWeight.w500 : FontWeight.w700,
+              fontWeight: alert.isRead ? FontWeight.w600 : FontWeight.w800,
             ),
           ),
           subtitle: Text(
@@ -127,11 +147,15 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   spacing: 8,
                   children: [
                     ChoiceChip(
+                      backgroundColor: AppColors.surface,
+                      selectedColor: AppColors.primaryLight,
                       label: const Text('All'),
                       selected: !_unreadOnly,
                       onSelected: (_) => setState(() => _unreadOnly = false),
                     ),
                     ChoiceChip(
+                      backgroundColor: AppColors.surface,
+                      selectedColor: AppColors.primaryLight,
                       label: Text('Unread (${coop.unread})'),
                       selected: _unreadOnly,
                       onSelected: (_) => setState(() => _unreadOnly = true),

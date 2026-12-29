@@ -6,6 +6,7 @@ import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/history_chart.dart';
+import '../widgets/meters.dart';
 import '../widgets/status_widgets.dart';
 import 'dashboard_screen.dart';
 
@@ -19,16 +20,19 @@ class MonitoringScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: coop.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 96),
         children: [
           SourceRow(coop: coop),
+          const SizedBox(height: 20),
           const SectionHeader(title: 'Sensor readings'),
           const SizedBox(height: 10),
           Row(
             children: [
               _gauge(
+                Icons.thermostat_rounded,
+                AppColors.primary,
                 'Temperature',
-                'Best: 24–30°C',
+                (24, 30),
                 r?.temperature,
                 50,
                 '°C',
@@ -36,8 +40,10 @@ class MonitoringScreen extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               _gauge(
+                Icons.water_drop_rounded,
+                AppColors.info,
                 'Humidity',
-                'Best: 50–75%',
+                (50, 75),
                 r?.humidity,
                 100,
                 '%',
@@ -48,32 +54,38 @@ class MonitoringScreen extends StatelessWidget {
           const SizedBox(height: 10),
           _bar(
             Icons.air_rounded,
+            AppColors.normal,
             'Ammonia (NH₃)',
             'MQ-137 · safe below 15 ppm',
             r?.ammonia,
             35,
             'ppm',
             CoopRules.ammonia(r?.ammonia),
+            _ammoniaZones,
           ),
           _bar(
-            Icons.grain_rounded,
+            Icons.grass_rounded,
+            AppColors.accentDark,
             'Feed level',
             'Ultrasonic · alert at 25%',
             r?.feed,
             100,
             '%',
             CoopRules.resource(r?.feed),
+            _resourceZones,
           ),
           _bar(
-            Icons.local_drink_outlined,
+            Icons.water_drop_rounded,
+            AppColors.info,
             'Water level',
             'Ultrasonic · alert at 25%',
             r?.water,
             100,
             '%',
             CoopRules.resource(r?.water),
+            _resourceZones,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           const SectionHeader(title: 'History'),
           const SizedBox(height: 10),
           HistoryChart(samples: coop.samples),
@@ -82,13 +94,30 @@ class MonitoringScreen extends StatelessWidget {
     );
   }
 
+  static const _ammoniaZones = [
+    (CoopRules.ammoniaWarning, StatusLevel.normal),
+    (CoopRules.ammoniaCritical, StatusLevel.warning),
+    (35.0, StatusLevel.critical),
+  ];
+  static const _resourceZones = [
+    (CoopRules.resourceCritical, StatusLevel.critical),
+    (CoopRules.resourceLow, StatusLevel.warning),
+    (100.0, StatusLevel.normal),
+  ];
+
   Widget _badge(double? value, StatusLevel level) => value == null
-      ? const StatusBadge(label: 'No data', level: StatusLevel.warning)
-      : StatusBadge(label: levelLabel(level), level: level);
+      ? const StatusBadge(
+          label: 'No data',
+          level: StatusLevel.warning,
+          compact: true,
+        )
+      : StatusBadge(label: levelLabel(level), level: level, compact: true);
 
   Widget _gauge(
+    IconData icon,
+    Color color,
     String name,
-    String range,
+    (double, double) best,
     double? value,
     double max,
     String unit,
@@ -99,30 +128,37 @@ class MonitoringScreen extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            _badge(value, level),
-            const SizedBox(height: 14),
-            if (value == null)
-              const SizedBox(
-                height: 96,
-                child: Center(child: Text('—', style: TextStyle(fontSize: 24))),
-              )
-            else
-              AnimatedMetricValue(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconBadge(icon, color, size: 34),
+                const SizedBox(width: 4),
+                Flexible(child: _badge(value, level)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: DialGauge(
                 value: value,
-                maxValue: max,
+                max: max,
+                best: best,
                 unit: unit,
                 level: level,
-                size: 96,
               ),
-            const SizedBox(height: 10),
+            ),
             Text(
               name,
               style: const TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
               ),
             ),
-            Text(range, style: const TextStyle(fontSize: 12)),
+            Text(
+              'Best: ${best.$1.round()}–${best.$2.round()}$unit',
+              style: const TextStyle(fontSize: 12.5),
+            ),
           ],
         ),
       ),
@@ -131,23 +167,24 @@ class MonitoringScreen extends StatelessWidget {
 
   Widget _bar(
     IconData icon,
+    Color color,
     String name,
     String detail,
     double? value,
     double max,
     String unit,
     StatusLevel level,
+    List<(double, StatusLevel)> zones,
   ) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: AppColors.primary),
+                IconBadge(icon, color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -156,38 +193,40 @@ class MonitoringScreen extends StatelessWidget {
                       Text(
                         name,
                         style: const TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      Text(detail, style: const TextStyle(fontSize: 12)),
+                      Text(detail, style: const TextStyle(fontSize: 12.5)),
                     ],
                   ),
                 ),
-                _badge(value, level),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      value == null
+                          ? '—'
+                          : unit == '%'
+                          ? '${value.round()}%'
+                          : '${value.toStringAsFixed(1)} $unit',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.5,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    _badge(value, level),
+                  ],
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              value == null
-                  ? 'Unavailable'
-                  : '${value.toStringAsFixed(unit == '%' ? 0 : 1)} $unit',
-              style: TextStyle(
-                fontSize: value == null ? 16 : 22,
-                fontWeight: FontWeight.w800,
-                color: value == null
-                    ? AppColors.textSecondary
-                    : AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: ((value ?? 0) / max).clamp(0, 1),
-              minHeight: 9,
-              borderRadius: BorderRadius.circular(8),
-              backgroundColor: AppColors.border,
-              color: levelColors(level).$1,
-            ),
+            const SizedBox(height: 14),
+            ZoneBar(value: value, max: max, zones: zones, level: level),
           ],
         ),
       ),

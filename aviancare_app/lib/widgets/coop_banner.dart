@@ -10,12 +10,8 @@ class CoopBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [AppColors.primaryDeep, Color(0xff4546a4), Color(0xff8580ed)],
-        end: Alignment.topRight,
-        begin: Alignment.bottomLeft,
-      ),
-      borderRadius: BorderRadius.circular(26),
+      gradient: _night,
+      borderRadius: BorderRadius.circular(28),
     ),
     child: CustomPaint(
       painter: const _Farm(),
@@ -36,6 +32,31 @@ class CoopBanner extends StatelessWidget {
     ),
   );
 }
+
+/// The same scene without a frame, for the top of the sign-in page. The
+/// lowest [covered] pixels stay free for what lies over it.
+class FarmBackdrop extends StatelessWidget {
+  const FarmBackdrop({super.key, required this.covered, required this.child});
+  final double covered;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: DecoratedBox(
+      decoration: const BoxDecoration(gradient: _night),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: covered),
+        child: CustomPaint(painter: const _Farm(), child: child),
+      ),
+    ),
+  );
+}
+
+const _night = LinearGradient(
+  colors: [AppColors.primaryDeep, Color(0xff4546a4), Color(0xff8580ed)],
+  end: Alignment.topRight,
+  begin: Alignment.bottomLeft,
+);
 
 class _Farm extends CustomPainter {
   const _Farm();

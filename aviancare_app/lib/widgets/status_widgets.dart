@@ -29,6 +29,22 @@ class AvianCareLogo extends StatelessWidget {
   }
 }
 
+/// A round coloured icon, the mark of a topic throughout the app.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, this.color, {super.key, this.size = 42});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    child: Icon(icon, color: Colors.white, size: size * .54),
+  );
+}
+
 class StatusBadge extends StatelessWidget {
   final String label;
   final StatusLevel level;
@@ -107,10 +123,10 @@ class SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
               color: AppColors.textPrimary,
-              letterSpacing: -0.2,
+              letterSpacing: -0.4,
             ),
           ),
         ),
@@ -118,7 +134,7 @@ class SectionHeader extends StatelessWidget {
           GestureDetector(
             onTap: onAction,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
                 color: AppColors.primaryLight,
                 borderRadius: BorderRadius.circular(20),
@@ -161,7 +177,7 @@ class GradientCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: borderRadius ?? BorderRadius.circular(20),
+        borderRadius: borderRadius ?? BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
             color: colors.first.withValues(alpha: 0.3),
@@ -172,96 +188,6 @@ class GradientCard extends StatelessWidget {
       ),
       padding: padding ?? const EdgeInsets.all(20),
       child: child,
-    );
-  }
-}
-
-class AnimatedMetricValue extends StatelessWidget {
-  final double value;
-  final double maxValue;
-  final String unit;
-  final StatusLevel level;
-  final double size;
-  final bool onDark;
-
-  const AnimatedMetricValue({
-    super.key,
-    required this.value,
-    required this.maxValue,
-    required this.unit,
-    required this.level,
-    this.size = 92,
-    this.onDark = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final Color ringColor = onDark
-        ? Colors.white
-        : switch (level) {
-            StatusLevel.normal => AppColors.normal,
-            StatusLevel.warning => AppColors.warning,
-            StatusLevel.critical => AppColors.critical,
-          };
-    final Color trackColor = onDark
-        ? Colors.white.withValues(alpha: 0.24)
-        : ringColor.withValues(alpha: 0.15);
-    final Color textColor = onDark ? Colors.white : AppColors.textPrimary;
-    final Color unitColor = onDark
-        ? Colors.white.withValues(alpha: 0.85)
-        : AppColors.textSecondary;
-    final percent = (value / maxValue).clamp(0.0, 1.0);
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: percent),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOut,
-              builder: (context, v, child) => CircularProgressIndicator(
-                value: v,
-                strokeWidth: 7.5,
-                backgroundColor: trackColor,
-                valueColor: AlwaysStoppedAnimation<Color>(ringColor),
-                strokeCap: StrokeCap.round,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    value.toStringAsFixed(value >= 100 ? 0 : 1),
-                    style: TextStyle(
-                      fontSize: size * 0.21,
-                      fontWeight: FontWeight.w800,
-                      color: textColor,
-                      height: 1.05,
-                    ),
-                  ),
-                ),
-                Text(
-                  unit,
-                  style: TextStyle(
-                    fontSize: size * 0.125,
-                    fontWeight: FontWeight.w600,
-                    color: unitColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

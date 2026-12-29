@@ -9,7 +9,7 @@ class AppColors {
   static const Color accentLight = Color(0xFFFFF4D9);
   static const Color accentDark = Color(0xFF89510B);
 
-  static const Color background = Color(0xFFF5F6FC);
+  static const Color background = Color(0xFFF3F4FC);
 
   /// Page background when action is needed, and when it is critical.
   static const Color warningPage = Color(0xFFFF9500);
@@ -100,11 +100,37 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
-        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: AppColors.primaryDeep.withValues(alpha: .28),
+        elevation: 3,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.border, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      listTileTheme: ListTileThemeData(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+        titleTextStyle: base.textTheme.bodyLarge!.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
+        ),
+        subtitleTextStyle: base.textTheme.bodyMedium!.copyWith(
+          fontSize: 13,
+          color: AppColors.textSecondary,
+        ),
+        leadingAndTrailingTextStyle: base.textTheme.bodySmall!.copyWith(
+          fontSize: 12,
+          color: AppColors.textSecondary,
+        ),
+        iconColor: AppColors.textSecondary,
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        titleTextStyle: base.textTheme.titleLarge!.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: AppColors.textPrimary,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -112,18 +138,18 @@ class AppTheme {
         fillColor: AppColors.surfaceVariant,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
-          vertical: 16,
+          vertical: 17,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(18),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
         ),
         labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 14),
@@ -133,12 +159,15 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, 56),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
-          textStyle: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: base.textTheme.labelLarge!.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -169,9 +198,12 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceVariant,
         selectedColor: AppColors.primaryLight,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        labelStyle: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
-        side: const BorderSide(color: AppColors.border),
+        shape: const StadiumBorder(),
+        labelStyle: base.textTheme.labelLarge!.copyWith(
+          fontSize: 13,
+          color: AppColors.textPrimary,
+        ),
+        side: BorderSide.none,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(

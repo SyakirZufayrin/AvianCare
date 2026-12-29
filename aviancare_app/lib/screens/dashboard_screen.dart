@@ -6,6 +6,7 @@ import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/coop_banner.dart';
+import '../widgets/meters.dart';
 import '../widgets/source_sheets.dart';
 import '../widgets/status_widgets.dart';
 import 'alerts_screen.dart';
@@ -30,7 +31,7 @@ class DashboardScreen extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: coop.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 4, 18, 32),
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 96),
         children: [
           CoopBanner(
             child: Column(
@@ -48,7 +49,7 @@ class DashboardScreen extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 24,
+                    fontSize: 27,
                     height: 1.12,
                     letterSpacing: -.6,
                   ),
@@ -61,58 +62,54 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
           SourceRow(coop: coop),
+          const SizedBox(height: 20),
           SectionHeader(
             title: 'Coop climate',
             actionLabel: 'Sensors',
             onAction: () => onNavigate(1),
           ),
           const SizedBox(height: 10),
-          Card(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => onNavigate(1),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 18,
-                  horizontal: 6,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _climate(
+                  Icons.thermostat_rounded,
+                  'Temp',
+                  r?.temperature,
+                  '°C',
+                  1,
+                  CoopRules.temperature(r?.temperature),
+                  AppColors.primary,
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _climate(
-                      Icons.thermostat_rounded,
-                      'Temp',
-                      r?.temperature,
-                      '°C',
-                      1,
-                      CoopRules.temperature(r?.temperature),
-                    ),
-                    _climate(
-                      Icons.water_drop_rounded,
-                      'Humidity',
-                      r?.humidity,
-                      '%',
-                      0,
-                      StatusLevel.normal,
-                    ),
-                    _climate(
-                      Icons.air_rounded,
-                      'NH₃',
-                      r?.ammonia,
-                      ' ppm',
-                      1,
-                      CoopRules.ammonia(r?.ammonia),
-                    ),
-                  ],
+                const SizedBox(width: 10),
+                _climate(
+                  Icons.water_drop_rounded,
+                  'Humidity',
+                  r?.humidity,
+                  '%',
+                  0,
+                  StatusLevel.normal,
+                  AppColors.info,
                 ),
-              ),
+                const SizedBox(width: 10),
+                _climate(
+                  Icons.air_rounded,
+                  'NH₃',
+                  r?.ammonia,
+                  ' ppm',
+                  1,
+                  CoopRules.ammonia(r?.ammonia),
+                  AppColors.normal,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           const SectionHeader(title: 'Resources'),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -127,7 +124,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(width: 12),
               _resource(
                 'Water',
-                Icons.water_drop_outlined,
+                Icons.water_drop_rounded,
                 r?.water,
                 AppColors.info,
                 AppColors.infoBg,
@@ -135,7 +132,7 @@ class DashboardScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           SectionHeader(
             title: 'Coop care',
             actionLabel: 'Manage',
@@ -147,9 +144,9 @@ class DashboardScreen extends StatelessWidget {
               children: [
                 ListTile(
                   onTap: () => onNavigate(2),
-                  leading: const Icon(
-                    Icons.wind_power_outlined,
-                    color: AppColors.primary,
+                  leading: const IconBadge(
+                    Icons.wind_power_rounded,
+                    AppColors.primary,
                   ),
                   title: const Text('Fan & pump'),
                   subtitle: Text(
@@ -159,12 +156,12 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                 ),
-                const Divider(height: 1, indent: 54),
+                const Divider(height: 1, indent: 74, endIndent: 16),
                 ListTile(
                   onTap: () => onNavigate(2, hygiene: true),
-                  leading: const Icon(
-                    Icons.cleaning_services_outlined,
-                    color: AppColors.primary,
+                  leading: const IconBadge(
+                    Icons.cleaning_services_rounded,
+                    AppColors.normal,
                   ),
                   title: const Text('Hygiene'),
                   subtitle: Text(
@@ -175,7 +172,7 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
           SectionHeader(
             title: 'Recent alerts',
             actionLabel: 'View All',
@@ -209,42 +206,59 @@ class DashboardScreen extends StatelessWidget {
     String unit,
     int digits,
     StatusLevel level,
+    Color topic,
   ) {
     final alert = level != StatusLevel.normal;
-    final color = value == null
-        ? AppColors.textSecondary
-        : alert
-        ? levelColors(level).$1
-        : AppColors.primary;
+    final (levelColor, levelBg) = levelColors(level);
     return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, color: color),
-          const SizedBox(height: 7),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value == null ? '—' : '${value.toStringAsFixed(digits)}$unit',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: alert ? color : AppColors.textPrimary,
-              ),
+      child: Card(
+        color: alert ? levelBg : AppColors.surface,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => onNavigate(1),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 8, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconBadge(
+                  icon,
+                  value == null
+                      ? AppColors.textSecondary
+                      : alert
+                      ? levelColor
+                      : topic,
+                  size: 36,
+                ),
+                const SizedBox(height: 12),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value == null
+                        ? '—'
+                        : '${value.toStringAsFixed(digits)}$unit',
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.5,
+                      color: alert ? levelColor : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                Text(label, style: const TextStyle(fontSize: 13)),
+                if (alert)
+                  Text(
+                    levelLabel(level),
+                    style: TextStyle(
+                      color: levelColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
             ),
           ),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          if (alert)
-            Text(
-              levelLabel(level),
-              style: TextStyle(color: color, fontSize: 12),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -260,59 +274,72 @@ class DashboardScreen extends StatelessWidget {
     final low = CoopRules.resource(level) != StatusLevel.normal;
     return Expanded(
       child: Card(
-        color: low ? AppColors.warningBg : background,
+        color: low ? AppColors.criticalBg : background,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
           onTap: () => onNavigate(1),
-          child: Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(icon, size: 21, color: color),
-                    const SizedBox(width: 6),
-                    Text(
-                      name,
+          child: TankFill(
+            level: level,
+            color: low ? AppColors.critical : color,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconBadge(icon, color, size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    level == null ? '—' : '${level.round()}%',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 36,
+                      height: 1.1,
+                      letterSpacing: -1.2,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      level == null
+                          ? 'Unavailable'
+                          : low
+                          ? lowText
+                          : 'Enough',
                       style: TextStyle(
-                        color: color,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
+                        color: low
+                            ? AppColors.critical
+                            : AppColors.textSecondary,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  level == null ? '—' : '${level.round()}%',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 25,
-                    color: AppColors.textPrimary,
                   ),
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  minHeight: 7,
-                  value: ((level ?? 0) / 100).clamp(0, 1),
-                  borderRadius: BorderRadius.circular(9),
-                  color: low ? AppColors.critical : color,
-                  backgroundColor: color.withValues(alpha: .14),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  level == null
-                      ? 'Unavailable'
-                      : low
-                      ? lowText
-                      : 'Enough',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: low ? AppColors.critical : AppColors.textSecondary,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -330,65 +357,75 @@ class SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, level) = sourceDisplay(coop);
     final problem = coop.problem;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // White ring: the dot must also show on an orange or red page.
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: levelColors(level).$1,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
+            Row(
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: levelColors(level).$2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: levelColors(level).$1,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  color: AppColors.primary,
+                  tooltip: 'Data source',
+                  onPressed: () => showSourceSheet(context, coop),
+                  icon: const Icon(Icons.cloud_outlined),
+                ),
+                IconButton(
+                  color: AppColors.primary,
+                  tooltip: 'Refresh',
+                  onPressed: coop.refresh,
+                  icon: const Icon(Icons.sync_rounded),
+                ),
+                if (coop.mode == SourceMode.demo)
+                  IconButton(
+                    color: AppColors.primary,
+                    tooltip: 'Demo conditions',
+                    onPressed: () => showScenarioSheet(context, coop),
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+              ],
             ),
-            IconButton(
-              color: AppColors.textPrimary,
-              tooltip: 'Data source',
-              onPressed: () => showSourceSheet(context, coop),
-              icon: const Icon(Icons.cloud_outlined),
-            ),
-            IconButton(
-              color: AppColors.textPrimary,
-              tooltip: 'Refresh',
-              onPressed: coop.refresh,
-              icon: const Icon(Icons.sync_rounded),
-            ),
-            if (coop.mode == SourceMode.demo)
-              IconButton(
-                color: AppColors.textPrimary,
-                tooltip: 'Demo conditions',
-                onPressed: () => showScenarioSheet(context, coop),
-                icon: const Icon(Icons.tune_rounded),
+            if (problem != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12, right: 10),
+                child: Text(
+                  problem,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                  ),
+                ),
               ),
           ],
         ),
-        if (problem != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Text(
-              problem,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13,
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

@@ -18,9 +18,9 @@ class StatusBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
       child: Material(
         color: critical ? AppColors.criticalBanner : AppColors.warningBanner,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -29,7 +29,7 @@ class StatusBanner extends StatelessWidget {
                 Icon(
                   critical ? Icons.error_rounded : Icons.warning_rounded,
                   color: Colors.white,
-                  size: 30,
+                  size: 34,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/auth_controller.dart';
 import '../theme/app_theme.dart';
@@ -27,114 +28,149 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Column(
-              children: [
-                const SizedBox(
-                  width: double.infinity,
-                  child: CoopBanner(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(height: 24),
-                        FittedBox(
-                          child: Text(
-                            'AvianCare',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 6),
-                        Text('Smart coop monitoring'),
-                        SizedBox(height: 12),
-                      ],
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    // A phone shows the scene edge to edge, a tablet a centred card.
+    final wide = screen.width >= 560;
+    return AnnotatedRegion(
+      value: wide ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: wide ? AppColors.background : AppColors.surface,
+        body: wide
+            ? Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: SizedBox(
+                    width: 460,
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: _panel(270),
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Welcome back',
+              )
+            : SingleChildScrollView(
+                child: _panel(
+                  MediaQuery.paddingOf(context).top +
+                      (screen.height * .34).clamp(200, 300),
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _panel(double sceneHeight) => Stack(
+    children: [
+      SizedBox(
+        height: sceneHeight,
+        width: double.infinity,
+        child: const FarmBackdrop(
+          covered: 24,
+          child: SafeArea(
+            bottom: false,
+            child: Align(
+              alignment: Alignment(-1, -.35),
+              child: Padding(
+                padding: EdgeInsets.only(left: 24),
+                child: FractionallySizedBox(
+                  widthFactor: .56,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        child: Text(
+                          'AvianCare',
                           style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: Colors.white,
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -1.2,
                           ),
                         ),
-                        const Text('Sign in to monitor your coop'),
-                        const SizedBox(height: 18),
-                        AsyncForm(
-                          submitLabel: 'Log In',
-                          onSubmit: () =>
-                              widget.auth.signIn(_email.text, _password.text),
-                          fields: (submit) => [
-                            TextFormField(
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              validator: validateEmail,
-                              decoration: const InputDecoration(
-                                labelText: 'Email Address',
-                                prefixIcon: Icon(Icons.mail_outline_rounded),
-                              ),
-                            ),
-                            PasswordField(
-                              controller: _password,
-                              label: 'Password',
-                              validator: (v) => (v ?? '').isEmpty
-                                  ? 'Enter your password'
-                                  : null,
-                              onSubmitted: submit,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Center(
-                          child: TextButton(
-                            onPressed: () => _open(
-                              ResetPasswordScreen(
-                                auth: widget.auth,
-                                email: _email.text,
-                              ),
-                            ),
-                            child: const Text('Forgot Password?'),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Smart coop monitoring',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Text('New user?'),
-                    TextButton(
-                      onPressed: () => _open(RegisterScreen(auth: widget.auth)),
-                      child: const Text('Create Account'),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
+      Container(
+        margin: EdgeInsets.only(top: sceneHeight - 32),
+        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Welcome back',
+              style: TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.6,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 2),
+            const Text('Sign in to monitor your coop'),
+            const SizedBox(height: 22),
+            AsyncForm(
+              submitLabel: 'Log In',
+              onSubmit: () => widget.auth.signIn(_email.text, _password.text),
+              fields: (submit) => [
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: validateEmail,
+                  decoration: const InputDecoration(
+                    labelText: 'Email Address',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                ),
+                PasswordField(
+                  controller: _password,
+                  label: 'Password',
+                  validator: (v) =>
+                      (v ?? '').isEmpty ? 'Enter your password' : null,
+                  onSubmitted: submit,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                onPressed: () => _open(
+                  ResetPasswordScreen(auth: widget.auth, email: _email.text),
+                ),
+                child: const Text('Forgot Password?'),
+              ),
+            ),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('New user?'),
+                TextButton(
+                  onPressed: () => _open(RegisterScreen(auth: widget.auth)),
+                  child: const Text('Create Account'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ],
   );
 }
 
@@ -163,6 +199,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) => FormPage(
     title: 'Create Account',
+    icon: Icons.person_add_alt_1_rounded,
+    intro: 'A few details and your coop is ready to monitor.',
     children: [
       AsyncForm(
         submitLabel: 'Create Account',
@@ -207,6 +245,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               helperText: widget.auth.service.resetsByEmail
                   ? null
                   : 'Used to reset your password if you forget it',
+              helperMaxLines: 2,
               prefixIcon: const Icon(Icons.phone_outlined),
             ),
           ),
@@ -251,11 +290,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final byEmail = service.resetsByEmail;
     return FormPage(
       title: 'Reset Password',
+      icon: Icons.lock_reset_rounded,
+      intro: byEmail ? 'We will email you a link to choose a new password.' : 'Confirm the phone number you registered with, then choose a new password.',
       children: [
-        Text(
-          byEmail ? 'We will email you a link to choose a new password.' : 'Confirm the phone number you registered with, then choose a new password.',
-        ),
-        const SizedBox(height: 18),
         AsyncForm(
           submitLabel: byEmail ? 'Send Reset Link' : 'Reset Password',
           onSubmit: () async {

@@ -114,10 +114,9 @@ class _AdvisorBubbleState extends State<AdvisorBubble> {
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         onTap: widget.onTap,
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: Colors.white,
-                          size: 28,
+                        child: const Padding(
+                          padding: EdgeInsets.all(3),
+                          child: HenAvatar(size: _size - 6),
                         ),
                       ),
                     ),

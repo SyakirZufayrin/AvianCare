@@ -48,13 +48,13 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(18, 4, 18, 32),
+    padding: const EdgeInsets.fromLTRB(18, 4, 18, 96),
     children: [
       GradientCard(
         colors: AppColors.heroGradient,
         child: Row(
           children: [
-            const AvianCareLogo(size: 62),
+            const AvianCareLogo(size: 72),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -64,15 +64,19 @@ class ProfileScreen extends StatelessWidget {
                     user.fullName,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 19,
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(user.email, style: const TextStyle(color: Colors.white)),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${user.coopName} · ${user.henCount} hens',
-                    style: const TextStyle(color: Colors.white),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _fact(Icons.home_rounded, user.coopName),
+                      _fact(Icons.egg_rounded, '${user.henCount} hens'),
+                    ],
                   ),
                 ],
               ),
@@ -87,13 +91,15 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           children: [
             _item(
-              Icons.edit_outlined,
+              Icons.edit_rounded,
+              AppColors.primary,
               'Edit profile',
               'Name, phone and coop details',
               () => _open(context, _EditProfile(auth: auth, user: user)),
             ),
             _item(
-              Icons.lock_outline_rounded,
+              Icons.lock_rounded,
+              AppColors.normal,
               'Change password',
               null,
               () => _open(context, _ChangePassword(auth: auth)),
@@ -108,13 +114,15 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           children: [
             _item(
-              Icons.cloud_outlined,
+              Icons.cloud_rounded,
+              AppColors.info,
               'Data source',
               coop.mode == SourceMode.demo ? 'Demo data' : 'ESP32 (Firebase)',
               () => showSourceSheet(context, coop),
             ),
             _item(
-              Icons.auto_awesome_outlined,
+              Icons.auto_awesome_rounded,
+              AppColors.warning,
               'Gemini API key',
               advisor.hasKey ? 'Set' : 'Not set, basic tips only',
               () => showAppSheet<void>(
@@ -124,9 +132,9 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             SwitchListTile(
-              secondary: const Icon(
-                Icons.notifications_outlined,
-                color: AppColors.primary,
+              secondary: const IconBadge(
+                Icons.notifications_rounded,
+                AppColors.critical,
               ),
               title: const Text('Phone notifications'),
               subtitle: const Text(
@@ -143,8 +151,12 @@ class ProfileScreen extends StatelessWidget {
         onPressed: () => _signOut(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.critical,
-          backgroundColor: AppColors.surface,
-          minimumSize: const Size.fromHeight(50),
+          backgroundColor: AppColors.criticalBg,
+          side: BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          minimumSize: const Size.fromHeight(56),
         ),
         icon: const Icon(Icons.logout_rounded),
         label: const Text('Log Out'),
@@ -152,13 +164,36 @@ class ProfileScreen extends StatelessWidget {
     ],
   );
 
+  Widget _fact(IconData icon, String text) => Container(
+    padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .14),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: Colors.white),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 12.5),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _item(
     IconData icon,
+    Color color,
     String title,
     String? subtitle,
     VoidCallback onTap,
   ) => ListTile(
-    leading: Icon(icon, color: AppColors.primary),
+    leading: IconBadge(icon, color),
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle),
     trailing: const Icon(Icons.chevron_right),
@@ -191,6 +226,8 @@ class _EditProfileState extends State<_EditProfile> {
   @override
   Widget build(BuildContext context) => FormPage(
     title: 'Edit profile',
+    icon: Icons.edit_rounded,
+    intro: 'Your details and your coop.',
     children: [
       AsyncForm(
         submitLabel: 'Save',
@@ -211,18 +248,27 @@ class _EditProfileState extends State<_EditProfile> {
           TextFormField(
             controller: _name,
             validator: validateRequired('your name'),
-            decoration: const InputDecoration(labelText: 'Full Name'),
+            decoration: const InputDecoration(
+              labelText: 'Full Name',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
           ),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
             validator: validatePhone,
-            decoration: const InputDecoration(labelText: 'Phone Number'),
+            decoration: const InputDecoration(
+              labelText: 'Phone Number',
+              prefixIcon: Icon(Icons.phone_outlined),
+            ),
           ),
           TextFormField(
             controller: _coop,
             validator: validateRequired('a coop name'),
-            decoration: const InputDecoration(labelText: 'Coop Name'),
+            decoration: const InputDecoration(
+              labelText: 'Coop Name',
+              prefixIcon: Icon(Icons.home_outlined),
+            ),
           ),
           TextFormField(
             controller: _hens,
@@ -234,7 +280,10 @@ class _EditProfileState extends State<_EditProfile> {
                   ? 'Enter the number of hens'
                   : null;
             },
-            decoration: const InputDecoration(labelText: 'Number of Hens'),
+            decoration: const InputDecoration(
+              labelText: 'Number of Hens',
+              prefixIcon: Icon(Icons.egg_outlined),
+            ),
           ),
         ],
       ),
@@ -265,6 +314,8 @@ class _ChangePasswordState extends State<_ChangePassword> {
   @override
   Widget build(BuildContext context) => FormPage(
     title: 'Change password',
+    icon: Icons.lock_rounded,
+    intro: 'Use at least 8 characters.',
     children: [
       AsyncForm(
         submitLabel: 'Change Password',

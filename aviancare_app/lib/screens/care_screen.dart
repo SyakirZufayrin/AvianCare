@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/meters.dart';
 import '../widgets/status_widgets.dart';
 
 class CareScreen extends StatelessWidget {
@@ -86,7 +87,10 @@ class CareScreen extends StatelessWidget {
         label: 'Coop temperature',
         value: r?.temperature,
         unit: '°C',
-        icon: Icons.wind_power_rounded,
+        icon: r?.fanOn == true
+            ? Icons.cyclone_rounded
+            : Icons.wind_power_rounded,
+        spinning: r?.fanOn == true,
         colors: r?.fanOn == true
             ? AppColors.warmGradient
             : AppColors.heroGradient,
@@ -98,6 +102,7 @@ class CareScreen extends StatelessWidget {
         children: [
           _actuator(
             Icons.wind_power_rounded,
+            AppColors.primary,
             'Cooling fan',
             'Cools the coop',
             r?.fanOn,
@@ -105,6 +110,7 @@ class CareScreen extends StatelessWidget {
           const SizedBox(width: 10),
           _actuator(
             Icons.water_rounded,
+            AppColors.info,
             'Water pump',
             'Refills the tank',
             r?.pumpOn,
@@ -116,13 +122,24 @@ class CareScreen extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.infoBg,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Text(
-          'The ESP32 controls both by itself, even when this app is closed. '
-          'The pump starts at ${CoopRules.pumpOnAt.toStringAsFixed(0)}% water '
-          'and stops at ${CoopRules.pumpOffAt.toStringAsFixed(0)}%.',
-          style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+        child: Row(
+          children: [
+            const Icon(Icons.info_rounded, color: AppColors.info),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'The ESP32 controls both by itself, even when this app is closed. '
+                'The pump starts at ${CoopRules.pumpOnAt.toStringAsFixed(0)}% water '
+                'and stops at ${CoopRules.pumpOffAt.toStringAsFixed(0)}%.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: 20),
@@ -184,6 +201,11 @@ class CareScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  const IconBadge(
+                    Icons.event_available_rounded,
+                    AppColors.normal,
+                  ),
+                  const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
                       'Cleaning schedule',
@@ -204,7 +226,15 @@ class CareScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
+              LinearProgressIndicator(
+                value: _cleaningProgress,
+                minHeight: 9,
+                borderRadius: BorderRadius.circular(9),
+                backgroundColor: AppColors.border,
+                color: coop.cleaningDue ? AppColors.critical : AppColors.normal,
+              ),
+              const SizedBox(height: 12),
               Text(
                 'Last cleaned: ${last == null ? 'not recorded yet' : formatDateTime(last)}',
               ),
@@ -242,6 +272,13 @@ class CareScreen extends StatelessWidget {
       ),
   ];
 
+  /// How much of the time between two cleanings has passed.
+  double get _cleaningProgress {
+    const interval = Duration(days: CoopRules.cleaningIntervalDays);
+    final left = coop.nextCleaning.difference(DateTime.now());
+    return (1 - left.inMinutes / interval.inMinutes).clamp(0, 1);
+  }
+
   Future<void> _clearActivity(BuildContext context) async {
     if (await confirmDelete(context, 'Clear recent activity?', 'Clear')) {
       coop.clearEvents();
@@ -266,6 +303,7 @@ class CareScreen extends StatelessWidget {
     required IconData icon,
     required List<Color> colors,
     required String note,
+    bool spinning = false,
   }) => GradientCard(
     colors: colors,
     child: Row(
@@ -275,12 +313,16 @@ class CareScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: const TextStyle(color: Colors.white)),
-              Text(
-                value == null ? '—' : '${value.toStringAsFixed(1)} $unit',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 38,
-                  fontWeight: FontWeight.w800,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value == null ? '—' : '${value.toStringAsFixed(1)} $unit',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 40,
+                    letterSpacing: -1.4,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
               Text(
@@ -290,54 +332,87 @@ class CareScreen extends StatelessWidget {
             ],
           ),
         ),
-        Icon(icon, color: Colors.white70, size: 52),
+        const SizedBox(width: 12),
+        Container(
+          width: 82,
+          height: 82,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .14),
+            shape: BoxShape.circle,
+          ),
+          child: SpinningIcon(icon, spinning: spinning),
+        ),
       ],
     ),
   );
 
-  Widget _actuator(IconData icon, String name, String detail, bool? on) {
+  Widget _actuator(
+    IconData icon,
+    Color color,
+    String name,
+    String detail,
+    bool? on,
+  ) {
     final active = on == true;
-    final fg = active ? Colors.white : AppColors.textPrimary;
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: active ? AppColors.warning : AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: active ? AppColors.warning : AppColors.border,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(icon, color: fg),
-                Text(
-                  on == null
-                      ? '—'
-                      : on
-                      ? 'ON'
-                      : 'OFF',
-                  style: TextStyle(color: fg, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              name,
-              style: TextStyle(color: fg, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              detail,
-              style: TextStyle(
-                fontSize: 12,
-                color: active ? Colors.white : AppColors.textSecondary,
+      child: Card(
+        color: active ? color : AppColors.surface,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  CircleAvatar(
+                    radius: 21,
+                    backgroundColor: active ? Colors.white : color,
+                    child: Icon(icon, color: active ? color : Colors.white),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: active ? Colors.white : AppColors.surfaceVariant,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      on == null
+                          ? '—'
+                          : on
+                          ? 'ON'
+                          : 'OFF',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: active ? color : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: active ? Colors.white : AppColors.textPrimary,
+                ),
+              ),
+              Text(
+                detail,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: active ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -353,7 +428,7 @@ class CareScreen extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Card(
       child: ListTile(
-        leading: Icon(icon, color: color),
+        leading: IconBadge(icon, color, size: 38),
         title: Text(title),
         subtitle: Text(detail),
         trailing: Text(formatTimeAgo(time)),
