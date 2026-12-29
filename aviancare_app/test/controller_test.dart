@@ -7,6 +7,7 @@ import 'package:aviancare/services/coop_source.dart';
 import 'package:aviancare/services/settings_store.dart';
 import 'package:aviancare/state/advisor_controller.dart';
 import 'package:aviancare/state/coop_controller.dart';
+import 'package:aviancare/widgets/advisor_popup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -263,6 +264,9 @@ void main() {
       expect(a.messages.last.isOffline, isTrue);
       expect(a.messages.last.text, contains('110–120 g seekor'));
       expect(offlineTip('How much feed?'), contains('per hen'));
+      for (final q in advisorQuestions) {
+        expect(offlineTip(q), isNot(contains('Gemini')), reason: q);
+      }
       expect(
         AdvisorController(userId: 'u', settings: settings).messages,
         hasLength(2),

@@ -4,6 +4,7 @@ import 'package:aviancare/services/coop_source.dart';
 import 'package:aviancare/services/settings_store.dart';
 import 'package:aviancare/state/auth_controller.dart';
 import 'package:aviancare/theme/app_theme.dart';
+import 'package:aviancare/widgets/advisor_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,6 +42,11 @@ void main() {
 
   Future<void> fill(WidgetTester t, String label, String text) =>
       t.enterText(find.widgetWithText(TextFormField, label), text);
+
+  Future<void> ask(WidgetTester t, String question) async {
+    await t.enterText(find.byType(TextField).last, question);
+    await tap(t, find.byTooltip('Send'));
+  }
 
   Future<void> register(WidgetTester t) async {
     await tap(t, find.text('Create Account'));
@@ -214,6 +220,59 @@ void main() {
     await finish(t);
   });
 
+  for (final size in const [Size(320, 568), Size(740, 360), Size(800, 1280)]) {
+    testWidgets('advisor pop-up fits $size, also with the keyboard', (t) async {
+      await start(t, size: const Size(800, 1280));
+      await register(t);
+      t.view.physicalSize = size;
+      await settle(t);
+      await tap(t, find.byTooltip('AI Advisor'));
+      await tap(t, find.text(advisorQuestions.first));
+      expect(find.textContaining('110–120 g'), findsOneWidget);
+      t.view.viewInsets = FakeViewPadding(bottom: size.height * .5);
+      await settle(t);
+      await ask(t, 'telur');
+      expect(find.textContaining('kulit tiram'), findsOneWidget);
+      t.view.resetViewInsets();
+      await settle(t);
+      await t.tapAt(const Offset(4, 4));
+      await settle(t);
+      expect(find.byTooltip('Send'), findsNothing);
+      await finish(t);
+    });
+  }
+
+  testWidgets('advisor button floats on every page and can be dragged', (
+    t,
+  ) async {
+    await start(t);
+    await register(t);
+    final bubble = find.byTooltip('AI Advisor');
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('AI Advisor'),
+      ),
+      findsNothing,
+    );
+    expect(t.getCenter(bubble).dx, greaterThan(300));
+    await t.drag(bubble, const Offset(-250, -300));
+    await settle(t);
+    final moved = t.getCenter(bubble);
+    expect(moved.dx, 40, reason: 'rests at the left side');
+    expect(find.byTooltip('Send'), findsNothing, reason: 'a drag is no tap');
+    for (final tab in ['Monitor', 'Care', 'Profile', 'Home']) {
+      await tap(t, find.text(tab).last);
+      expect(t.getCenter(bubble), moved);
+    }
+    await t.drag(bubble, const Offset(-900, -2000));
+    await settle(t);
+    expect(t.getTopLeft(bubble).dy, greaterThan(0), reason: 'stays on screen');
+    await tap(t, bubble);
+    expect(find.text('Common questions'), findsOneWidget);
+    await finish(t);
+  });
+
   testWidgets('alerts, cleaning and advisor work', (t) async {
     await start(t);
     await register(t);
@@ -235,8 +294,17 @@ void main() {
     await tap(t, find.text('Save'));
     expect(find.text('Tray cleaned'), findsOneWidget);
 
-    await tap(t, find.text('AI Advisor'));
+    await tap(t, find.byTooltip('AI Advisor'));
+    await t.drag(find.text(advisorQuestions.first), const Offset(0, -300));
+    await settle(t);
     await tap(t, find.text('How do I spot a sick hen?'));
+    expect(find.textContaining('lethargy'), findsOneWidget);
+    expect(find.text('Tray cleaned'), findsOneWidget, reason: 'page behind');
+    await tap(t, find.byTooltip('Close'));
+    expect(find.textContaining('lethargy'), findsNothing);
+    await tap(t, find.byTooltip('AI Advisor'));
+    expect(find.text('Common questions'), findsOneWidget);
+    await tap(t, find.byTooltip('Previous chat'));
     expect(find.textContaining('lethargy'), findsOneWidget);
     await finish(t);
   });

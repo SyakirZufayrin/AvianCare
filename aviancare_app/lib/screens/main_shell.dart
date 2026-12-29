@@ -8,8 +8,8 @@ import '../state/advisor_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/advisor_popup.dart';
 import '../widgets/status_banner.dart';
-import 'advisor_screen.dart';
 import 'alerts_screen.dart';
 import 'care_screen.dart';
 import 'dashboard_screen.dart';
@@ -105,16 +105,11 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _openAdvisor() => Navigator.push(
+  void _openAdvisor() => showAdvisor(
     context,
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => AdvisorScreen(
-        advisor: widget.advisor,
-        coop: widget.coop,
-        user: widget.auth.user!,
-      ),
-    ),
+    advisor: widget.advisor,
+    coop: widget.coop,
+    user: widget.auth.user!,
   );
 
   void _go(int tab, {bool hygiene = false}) => setState(() {
@@ -168,44 +163,49 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            // Text placed directly on the page must stay readable on orange and red.
-            child: DefaultTextStyle.merge(
-              style: const TextStyle(color: AppColors.textPrimary),
-              child: Column(
-                children: [
-                  StatusBanner(issues: issues, onTap: _openAlerts),
-                  Expanded(
-                    child: IndexedStack(
-                      index: _tab,
-                      children: [
-                        DashboardScreen(
-                          coop: coop,
-                          user: user,
-                          onNavigate: _go,
-                          onOpenAlerts: _openAlerts,
+        body: Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                // Text placed directly on the page must stay readable on orange and red.
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(color: AppColors.textPrimary),
+                  child: Column(
+                    children: [
+                      StatusBanner(issues: issues, onTap: _openAlerts),
+                      Expanded(
+                        child: IndexedStack(
+                          index: _tab,
+                          children: [
+                            DashboardScreen(
+                              coop: coop,
+                              user: user,
+                              onNavigate: _go,
+                              onOpenAlerts: _openAlerts,
+                            ),
+                            MonitoringScreen(coop: coop),
+                            CareScreen(
+                              coop: coop,
+                              showHygiene: _hygiene,
+                              onChanged: (v) => setState(() => _hygiene = v),
+                            ),
+                            ProfileScreen(
+                              auth: widget.auth,
+                              user: user,
+                              coop: coop,
+                              advisor: widget.advisor,
+                            ),
+                          ],
                         ),
-                        MonitoringScreen(coop: coop),
-                        CareScreen(
-                          coop: coop,
-                          showHygiene: _hygiene,
-                          onChanged: (v) => setState(() => _hygiene = v),
-                        ),
-                        ProfileScreen(
-                          auth: widget.auth,
-                          user: user,
-                          coop: coop,
-                          advisor: widget.advisor,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            AdvisorBubble(onTap: _openAdvisor),
+          ],
         ),
         bottomNavigationBar: DecoratedBox(
           decoration: const BoxDecoration(
@@ -213,14 +213,8 @@ class _MainShellState extends State<MainShell> {
           ),
           child: NavigationBar(
             height: 74,
-            selectedIndex: _tab < 2 ? _tab : _tab + 1,
-            onDestinationSelected: (i) {
-              if (i == 2) {
-                _openAdvisor();
-              } else {
-                setState(() => _tab = i > 2 ? i - 1 : i);
-              }
-            },
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.dashboard_outlined),
@@ -231,18 +225,6 @@ class _MainShellState extends State<MainShell> {
                 icon: Icon(Icons.sensors_outlined),
                 selectedIcon: Icon(Icons.sensors_rounded),
                 label: 'Monitor',
-              ),
-              NavigationDestination(
-                icon: CircleAvatar(
-                  radius: 17,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                ),
-                label: 'AI Advisor',
               ),
               NavigationDestination(
                 icon: Icon(Icons.health_and_safety_outlined),
