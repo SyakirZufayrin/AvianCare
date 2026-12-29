@@ -4,8 +4,8 @@
  *
  * Current Hardware (USB 5V safe while waiting for 12V Adapter & MQ-137):
  *  - DHT22 (3-pin)          -> DATA: GPIO 5  (VCC: 3.3V, GND: GND)
- *  - HC-SR04 #1 (Feed)      -> TRIG: GPIO 18, ECHO: GPIO 19 (VCC: 5V)
- *  - HC-SR04 #2 (Water)     -> TRIG: GPIO 21, ECHO: GPIO 22 (VCC: 5V)
+ *  - HC-SR04 #1 (Feed)      -> TRIG: GPIO 23, ECHO: GPIO 22 (VCC: 5V)
+ *  - HC-SR04 #2 (Water)     -> TRIG: GPIO 32, ECHO: GPIO 33 (VCC: 5V)
  *  - 2-Ch 5V Relay          -> IN1 (Pump): GPIO 26, IN2 (Fan): GPIO 27 (VCC:
  * 5V)
  *  - MQ-137 Ammonia Sensor  -> Set HAS_MQ137 true once sensor + divider are
@@ -31,11 +31,11 @@
 #define DHTPIN 5
 #define DHTTYPE DHT22
 
-#define FEED_TRIG_PIN 18
-#define FEED_ECHO_PIN 19
+#define FEED_TRIG_PIN 23
+#define FEED_ECHO_PIN 22
 
-#define WATER_TRIG_PIN 21
-#define WATER_ECHO_PIN 22
+#define WATER_TRIG_PIN 32
+#define WATER_ECHO_PIN 33
 
 #define RELAY_PUMP_PIN 26
 #define RELAY_FAN_PIN 27
@@ -61,12 +61,28 @@ const float TEMP_FAN_ON_C = 30.0; // SRS threshold: activate cooling fan > 30°C
 const float WATER_REFILL_PCT = 25.0; // Auto-refill pump ON when water <= 25%
 const float WATER_STOP_PCT = 80.0;   // Auto-refill pump OFF when water >= 80%
 
+// Pump safety: longest time one refill may run. If the tank is still not full,
+// the pump is locked until the water recovers or the ESP32 is restarted.
+const unsigned long PUMP_MAX_RUN_MS = 120000;
+
+// Distance filter: the median of several pings, so one bad echo is ignored.
+const int PING_COUNT = 7;
+const int PING_MIN_VALID = 4;
+const float SENSOR_MIN_CM = 2.0;
+const float BEYOND_EMPTY_CM = 5.0; // Further than empty + this is a false echo
+
 const unsigned long SEND_INTERVAL_MS = 3000;
+const unsigned long WIFI_RETRY_MS = 20000;
 
 DHT dht(DHTPIN, DHTTYPE);
 unsigned long lastSendMs = 0;
 bool pumpState = false;
 bool fanState = false;
+bool refillWanted = false;
+bool pumpLocked = false;
+unsigned long pumpRunMs = 0;
+unsigned long lastPumpCheckMs = 0;
+unsigned long lastWifiTryMs = 0;
 
 void setRelay(int pin, bool turnOn) {
   if (RELAY_ACTIVE_LOW) {
@@ -76,7 +92,7 @@ void setRelay(int pin, bool turnOn) {
   }
 }
 
-float measureDistanceCm(int trigPin, int echoPin) {
+float pingCm(int trigPin, int echoPin) {
   digitalWrite(trigPin, LOW);
   delayMicroseconds(2);
   digitalWrite(trigPin, HIGH);
@@ -87,6 +103,28 @@ float measureDistanceCm(int trigPin, int echoPin) {
   if (duration == 0)
     return -1.0; // Sensor timeout / unplugged
   return (duration * 0.0343f) / 2.0f;
+}
+
+// Returns the median distance, or -1 when most pings are missing or impossible
+// for this container.
+float measureDistanceCm(int trigPin, int echoPin, float emptyCm) {
+  float valid[PING_COUNT];
+  int count = 0;
+  for (int i = 0; i < PING_COUNT; i++) {
+    float cm = pingCm(trigPin, echoPin);
+    if (cm >= SENSOR_MIN_CM && cm <= emptyCm + BEYOND_EMPTY_CM) {
+      int j = count++;
+      while (j > 0 && valid[j - 1] > cm) {
+        valid[j] = valid[j - 1];
+        j--;
+      }
+      valid[j] = cm;
+    }
+    delay(50); // Let old echoes fade before the next ping
+  }
+  if (count < PING_MIN_VALID)
+    return -1.0;
+  return valid[count / 2];
 }
 
 float distanceToPercent(float cm, float emptyCm, float fullCm) {
@@ -128,9 +166,13 @@ void sendToFirebase(float temp, float hum, bool tempOk, float feedPct,
                     bool feedOk, float waterPct, bool waterOk, float ammoniaPpm,
                     bool ammoniaOk) {
   if (WiFi.status() != WL_CONNECTED) {
-    connectWifi();
-    if (WiFi.status() != WL_CONNECTED)
-      return;
+    // Do not wait here: the pump must stay under control while offline.
+    if (millis() - lastWifiTryMs >= WIFI_RETRY_MS) {
+      lastWifiTryMs = millis();
+      Serial.println("Wi-Fi lost. Reconnecting...");
+      WiFi.reconnect();
+    }
+    return;
   }
 
   String baseUrl = String(FIREBASE_DB_URL);
@@ -144,8 +186,11 @@ void sendToFirebase(float temp, float hum, bool tempOk, float feedPct,
 
   WiFiClientSecure client;
   client.setInsecure(); // Skip root CA check for easy FYP setup
+  client.setHandshakeTimeout(5); // seconds
 
   HTTPClient http;
+  http.setConnectTimeout(4000);
+  http.setTimeout(4000);
   if (!http.begin(client, url)) {
     Serial.println("HTTP begin failed");
     return;
@@ -174,6 +219,32 @@ void sendToFirebase(float temp, float hum, bool tempOk, float feedPct,
                   http.errorToString(code).c_str());
   }
   http.end();
+}
+
+// Refills from WATER_REFILL_PCT up to WATER_STOP_PCT. The pump never runs
+// without a valid water reading or for longer than PUMP_MAX_RUN_MS.
+void updatePump(bool waterOk, float waterPct) {
+  unsigned long now = millis();
+  if (pumpState)
+    pumpRunMs += now - lastPumpCheckMs;
+  lastPumpCheckMs = now;
+
+  if (waterOk) {
+    if (waterPct >= WATER_STOP_PCT) {
+      refillWanted = false;
+      pumpLocked = false;
+      pumpRunMs = 0;
+    } else if (waterPct <= WATER_REFILL_PCT) {
+      refillWanted = true;
+    }
+  }
+  if (pumpRunMs >= PUMP_MAX_RUN_MS && !pumpLocked) {
+    pumpLocked = true;
+    Serial.println("PUMP LOCKED: tank not full in time. Check water supply, "
+                   "hose and sensor, then restart the ESP32.");
+  }
+  pumpState = refillWanted && waterOk && !pumpLocked;
+  setRelay(RELAY_PUMP_PIN, pumpState);
 }
 
 void setup() {
@@ -206,11 +277,11 @@ void loop() {
   bool tempOk = !(isnan(hum) || isnan(temp));
 
   // 2. Read HC-SR04 Feed & Water levels
-  float feedCm = measureDistanceCm(FEED_TRIG_PIN, FEED_ECHO_PIN);
+  float feedCm = measureDistanceCm(FEED_TRIG_PIN, FEED_ECHO_PIN, FEED_EMPTY_CM);
   float feedPct = distanceToPercent(feedCm, FEED_EMPTY_CM, FEED_FULL_CM);
   bool feedOk = (feedPct >= 0.0f);
 
-  float waterCm = measureDistanceCm(WATER_TRIG_PIN, WATER_ECHO_PIN);
+  float waterCm = measureDistanceCm(WATER_TRIG_PIN, WATER_ECHO_PIN, WATER_EMPTY_CM);
   float waterPct = distanceToPercent(waterCm, WATER_EMPTY_CM, WATER_FULL_CM);
   bool waterOk = (waterPct >= 0.0f);
 
@@ -228,14 +299,7 @@ void loop() {
     setRelay(RELAY_FAN_PIN, fanState);
   }
 
-  if (waterOk) {
-    if (waterPct <= WATER_REFILL_PCT) {
-      pumpState = true;
-    } else if (waterPct >= WATER_STOP_PCT) {
-      pumpState = false;
-    }
-    setRelay(RELAY_PUMP_PIN, pumpState);
-  }
+  updatePump(waterOk, waterPct);
 
   // 5. Serial Debug
   Serial.printf("DHT22[%s]: %.1fC %.1f%% | Feed[%s]: %.0f%% (%.1fcm) | "
@@ -243,7 +307,8 @@ void loop() {
                 tempOk ? "OK" : "ERR", tempOk ? temp : 0, tempOk ? hum : 0,
                 feedOk ? "OK" : "ERR", feedOk ? feedPct : 0, feedCm,
                 waterOk ? "OK" : "ERR", waterOk ? waterPct : 0, waterCm,
-                pumpState ? "ON" : "OFF", fanState ? "ON" : "OFF");
+                pumpLocked ? "LOCKED" : pumpState ? "ON" : "OFF",
+                fanState ? "ON" : "OFF");
 
   // 6. Push to Firebase Realtime Database
   sendToFirebase(temp, hum, tempOk, feedPct, feedOk, waterPct, waterOk,
