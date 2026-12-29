@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -9,21 +10,21 @@ void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
+        SnackBar(content: Text(tr(text)), behavior: SnackBarBehavior.floating),
       );
 
 String? validateEmail(String? v) =>
     RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '')
     ? null
-    : 'Enter a valid email address';
+    : tr('Enter a valid email address');
 String? validatePassword(String? v) =>
-    (v?.length ?? 0) < 8 ? 'Use at least 8 characters' : null;
+    (v?.length ?? 0) < 8 ? tr('Use at least 8 characters') : null;
 String? validatePhone(String? v) =>
     (v ?? '').replaceAll(RegExp(r'\D'), '').length < 9
-    ? 'Enter a valid phone number'
+    ? tr('Enter a valid phone number')
     : null;
 String? Function(String?) validateRequired(String label) =>
-    (v) => (v?.trim().isEmpty ?? true) ? 'Enter $label' : null;
+    (v) => (v?.trim().isEmpty ?? true) ? tr('Enter $label') : null;
 
 (Color, Color) levelColors(StatusLevel level) => switch (level) {
   StatusLevel.normal => (AppColors.normal, AppColors.normalBg),
@@ -79,10 +80,10 @@ class _PasswordFieldState extends State<PasswordField> {
         : TextInputAction.done,
     onFieldSubmitted: (_) => widget.onSubmitted?.call(),
     decoration: InputDecoration(
-      labelText: widget.label,
+      labelText: tr(widget.label),
       prefixIcon: const Icon(Icons.lock_outline_rounded),
       suffixIcon: IconButton(
-        tooltip: _hidden ? 'Show password' : 'Hide password',
+        tooltip: tr(_hidden ? 'Show password' : 'Hide password'),
         onPressed: () => setState(() => _hidden = !_hidden),
         icon: Icon(
           _hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
@@ -151,7 +152,7 @@ class _AsyncFormState extends State<AsyncForm> {
         ],
         if (_error != null) ...[
           Text(
-            _error!,
+            tr(_error!),
             style: const TextStyle(
               color: AppColors.critical,
               fontWeight: FontWeight.w600,
@@ -166,7 +167,7 @@ class _AsyncFormState extends State<AsyncForm> {
                   dimension: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
-              : Text(widget.submitLabel),
+              : Text(tr(widget.submitLabel)),
         ),
       ],
     ),
@@ -189,7 +190,7 @@ class FormPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(title: Text(tr(title))),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -198,7 +199,7 @@ class FormPage extends StatelessWidget {
           children: [
             Center(child: IconBadge(icon, AppColors.primary, size: 68)),
             const SizedBox(height: 12),
-            Text(intro, textAlign: TextAlign.center),
+            Text(tr(intro), textAlign: TextAlign.center),
             const SizedBox(height: 20),
             Card(
               child: Padding(
@@ -234,7 +235,7 @@ class EmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          text,
+          tr(text),
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.textSecondary),
         ),
@@ -252,16 +253,16 @@ Future<bool> confirmDelete(
     await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: const Text('This cannot be undone.'),
+        title: Text(tr(title)),
+        content: Text(tr('This cannot be undone.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(action),
+            child: Text(tr(action)),
           ),
         ],
       ),
@@ -291,7 +292,7 @@ Future<T?> showAppSheet<T>(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          title,
+          tr(title),
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,

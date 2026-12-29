@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
@@ -30,7 +31,7 @@ void showAlertDetails(BuildContext context, CoopAlert a) => showAppSheet<void>(
         ],
       ),
       const SizedBox(height: 14),
-      Text(a.message),
+      Text(tr(a.message)),
       const SizedBox(height: 14),
       Container(
         width: double.infinity,
@@ -42,8 +43,8 @@ void showAlertDetails(BuildContext context, CoopAlert a) => showAppSheet<void>(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'What to do',
+            Text(
+              tr('What to do'),
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryDark,
@@ -51,7 +52,7 @@ void showAlertDetails(BuildContext context, CoopAlert a) => showAppSheet<void>(
             ),
             const SizedBox(height: 2),
             Text(
-              a.action,
+              tr(a.action),
               style: const TextStyle(color: AppColors.textPrimary),
             ),
           ],
@@ -79,13 +80,13 @@ class AlertTile extends StatelessWidget {
           onTap: onTap,
           leading: IconBadge(alertIcon(alert.type), fg),
           title: Text(
-            alert.title,
+            tr(alert.title),
             style: TextStyle(
               fontWeight: alert.isRead ? FontWeight.w600 : FontWeight.w800,
             ),
           ),
           subtitle: Text(
-            alert.message,
+            tr(alert.message),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -123,15 +124,15 @@ class _AlertsScreenState extends State<AlertsScreen> {
       ];
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Alerts'),
+          title: Text(tr('Alerts')),
           actions: [
             IconButton(
-              tooltip: 'Mark all as read',
+              tooltip: tr('Mark all as read'),
               onPressed: coop.unread == 0 ? null : coop.markAllRead,
               icon: const Icon(Icons.done_all_rounded),
             ),
             IconButton(
-              tooltip: 'Delete all',
+              tooltip: tr('Delete all'),
               onPressed: coop.alerts.isEmpty ? null : _clear,
               icon: const Icon(Icons.delete_outline_rounded),
             ),
@@ -149,14 +150,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
                     ChoiceChip(
                       backgroundColor: AppColors.surface,
                       selectedColor: AppColors.primaryLight,
-                      label: const Text('All'),
+                      label: Text(tr('All')),
                       selected: !_unreadOnly,
                       onSelected: (_) => setState(() => _unreadOnly = false),
                     ),
                     ChoiceChip(
                       backgroundColor: AppColors.surface,
                       selectedColor: AppColors.primaryLight,
-                      label: Text('Unread (${coop.unread})'),
+                      label: Text(tr('Unread (${coop.unread})')),
                       selected: _unreadOnly,
                       onSelected: (_) => setState(() => _unreadOnly = true),
                     ),

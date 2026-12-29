@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../logic/coop_rules.dart';
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
@@ -27,16 +28,16 @@ class CareScreen extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: SegmentedButton<bool>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: false,
               icon: Icon(Icons.ac_unit_rounded, size: 17),
-              label: Text('Cooling'),
+              label: Text(tr('Cooling')),
             ),
             ButtonSegment(
               value: true,
               icon: Icon(Icons.cleaning_services_rounded, size: 17),
-              label: Text('Hygiene'),
+              label: Text(tr('Hygiene')),
             ),
           ],
           selected: {showHygiene},
@@ -130,9 +131,11 @@ class CareScreen extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'The ESP32 controls both by itself, even when this app is closed. '
-                'The pump starts at ${CoopRules.pumpOnAt.toStringAsFixed(0)}% water '
-                'and stops at ${CoopRules.pumpOffAt.toStringAsFixed(0)}%.',
+                tr(
+                  'The ESP32 controls both by itself, even when this app is closed. '
+                  'The pump starts at ${CoopRules.pumpOnAt.toStringAsFixed(0)}% water '
+                  'and stops at ${CoopRules.pumpOffAt.toStringAsFixed(0)}%.',
+                ),
                 style: const TextStyle(
                   fontSize: 13,
                   color: AppColors.textPrimary,
@@ -163,12 +166,12 @@ class CareScreen extends StatelessWidget {
       _record(
         e.isFan ? Icons.wind_power_rounded : Icons.water_rounded,
         e.on ? AppColors.warning : AppColors.primary,
-        '${e.isFan ? 'Fan' : 'Pump'} turned ${e.on ? 'on' : 'off'}',
+        tr('${e.isFan ? 'Fan' : 'Pump'} turned ${e.on ? 'on' : 'off'}'),
         e.value == null
             ? formatDateTime(e.time)
             : e.isFan
-            ? 'At ${e.value!.toStringAsFixed(1)}°C'
-            : 'Water at ${e.value!.round()}%',
+            ? tr('At ${e.value!.toStringAsFixed(1)}°C')
+            : tr('Water at ${e.value!.round()}%'),
         e.time,
       ),
   ];
@@ -190,7 +193,7 @@ class CareScreen extends StatelessWidget {
         },
         note: r?.ammonia == null
             ? 'No ammonia reading. Follow the cleaning schedule below.'
-            : 'Hygiene: $label',
+            : 'Hygiene: ${tr(label)}',
       ),
       const SizedBox(height: 14),
       Card(
@@ -206,9 +209,9 @@ class CareScreen extends StatelessWidget {
                     AppColors.normal,
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Cleaning schedule',
+                      tr('Cleaning schedule'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -236,14 +239,16 @@ class CareScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Last cleaned: ${last == null ? 'not recorded yet' : formatDateTime(last)}',
+                tr(
+                  'Last cleaned: ${last == null ? 'not recorded yet' : formatDateTime(last)}',
+                ),
               ),
-              Text('Next cleaning: ${formatDateTime(coop.nextCleaning)}'),
+              Text(tr('Next cleaning: ${formatDateTime(coop.nextCleaning)}')),
               const SizedBox(height: 14),
               ElevatedButton.icon(
                 onPressed: () => _recordCleaning(context),
                 icon: const Icon(Icons.cleaning_services_rounded),
-                label: const Text('Record cleaning'),
+                label: Text(tr('Record cleaning')),
               ),
             ],
           ),
@@ -266,8 +271,8 @@ class CareScreen extends StatelessWidget {
       _record(
         Icons.check_rounded,
         AppColors.normal,
-        c.note.isEmpty ? 'Coop cleaned' : c.note,
-        '${formatDateTime(c.time)}${c.ammonia == null ? '' : ' · ${c.ammonia!.toStringAsFixed(1)} ppm before'}',
+        c.note.isEmpty ? tr('Coop cleaned') : c.note,
+        '${formatDateTime(c.time)}${c.ammonia == null ? '' : ' · ${tr('${c.ammonia!.toStringAsFixed(1)} ppm before')}'}',
         c.time,
       ),
   ];
@@ -312,7 +317,7 @@ class CareScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(color: Colors.white)),
+              Text(tr(label), style: const TextStyle(color: Colors.white)),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -326,7 +331,7 @@ class CareScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                note,
+                tr(note),
                 style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
             ],
@@ -371,25 +376,35 @@ class CareScreen extends StatelessWidget {
                     backgroundColor: active ? Colors.white : color,
                     child: Icon(icon, color: active ? color : Colors.white),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: active ? Colors.white : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      on == null
-                          ? '—'
-                          : on
-                          ? 'ON'
-                          : 'OFF',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: active ? color : AppColors.textSecondary,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? Colors.white
+                              : AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          tr(
+                            on == null
+                                ? '—'
+                                : on
+                                ? 'ON'
+                                : 'OFF',
+                          ),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: active ? color : AppColors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -397,7 +412,7 @@ class CareScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                name,
+                tr(name),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -405,7 +420,7 @@ class CareScreen extends StatelessWidget {
                 ),
               ),
               Text(
-                detail,
+                tr(detail),
                 style: TextStyle(
                   fontSize: 12.5,
                   color: active ? Colors.white : AppColors.textSecondary,
@@ -458,15 +473,15 @@ class _CleaningFormState extends State<_CleaningForm> {
       TextField(
         controller: _note,
         maxLength: 120,
-        decoration: const InputDecoration(
-          labelText: 'Note (optional)',
-          hintText: 'Tray cleaned, bedding replaced',
+        decoration: InputDecoration(
+          labelText: tr('Note (optional)'),
+          hintText: tr('Tray cleaned, bedding replaced'),
         ),
       ),
       const SizedBox(height: 10),
       ElevatedButton(
         onPressed: () => Navigator.pop(context, _note.text),
-        child: const Text('Save'),
+        child: Text(tr('Save')),
       ),
     ],
   );

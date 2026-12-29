@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -61,8 +63,8 @@ class BackgroundMonitor {
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'coop_monitor',
-        channelName: 'Background monitoring',
-        channelDescription: 'Shown while AvianCare watches your coop',
+        channelName: tr('Background monitoring'),
+        channelDescription: tr('Shown while AvianCare watches your coop'),
         onlyAlertOnce: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(
@@ -83,13 +85,27 @@ class BackgroundMonitor {
     await FlutterForegroundTask.startService(
       serviceId: 256,
       serviceTypes: [ForegroundServiceTypes.specialUse],
-      notificationTitle: 'AvianCare is watching your coop',
-      notificationText: 'You will be alerted when action is needed.',
+      notificationTitle: tr('AvianCare is watching your coop'),
+      notificationText: tr('You will be alerted when action is needed.'),
       notificationIcon: const NotificationIcon(
         metaDataName: 'com.aviancare.app.NOTIFICATION_ICON',
       ),
       callback: startBackgroundMonitor,
     );
+  }
+
+  /// Shows the ongoing notification in the current language.
+  static void updateLanguage() {
+    if (!_supported) return;
+    _last = _last
+        .then((_) async {
+          if (!await FlutterForegroundTask.isRunningService) return;
+          await FlutterForegroundTask.updateService(
+            notificationTitle: tr('AvianCare is watching your coop'),
+            notificationText: tr('You will be alerted when action is needed.'),
+          );
+        })
+        .catchError((_) {});
   }
 
   static Future<void> _stop() async {
@@ -133,6 +149,7 @@ class _MonitorTask extends TaskHandler {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final settings = SettingsStore(prefs);
+      language.value = settings.appLanguage;
       final auth = createAuth(prefs);
       final user = await auth.restore();
       if (user == null || settings.mode != SourceMode.firebase) return;

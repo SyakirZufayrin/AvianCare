@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../services/notifier.dart';
 import '../state/advisor_controller.dart';
@@ -87,9 +88,9 @@ class _MainShellState extends State<MainShell> {
         backgroundColor: a.severity == StatusLevel.critical
             ? AppColors.critical
             : AppColors.primaryDeep,
-        content: Text('${a.title}: ${a.message}'),
+        content: Text('${tr(a.title)}: ${tr(a.message)}'),
         action: SnackBarAction(
-          label: 'View',
+          label: tr('View'),
           textColor: AppColors.accent,
           onPressed: _openAlerts,
         ),
@@ -138,7 +139,7 @@ class _MainShellState extends State<MainShell> {
           toolbarHeight: 66,
           titleSpacing: 20,
           title: Text(
-            _titles[_tab],
+            tr(_titles[_tab]),
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 25,
@@ -150,7 +151,7 @@ class _MainShellState extends State<MainShell> {
               padding: const EdgeInsets.only(right: 14),
               child: IconButton(
                 onPressed: _openAlerts,
-                tooltip: 'Alerts',
+                tooltip: tr('Alerts'),
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.surface,
                   fixedSize: const Size.square(46),
@@ -228,26 +229,26 @@ class _MainShellState extends State<MainShell> {
               height: 74,
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
                   icon: Icon(Icons.dashboard_outlined),
                   selectedIcon: Icon(Icons.dashboard_rounded),
-                  label: 'Home',
+                  label: tr('Home'),
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.sensors_outlined),
                   selectedIcon: Icon(Icons.sensors_rounded),
-                  label: 'Monitor',
+                  label: tr('Monitor'),
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.health_and_safety_outlined),
                   selectedIcon: Icon(Icons.health_and_safety_rounded),
-                  label: 'Care',
+                  label: tr('Care'),
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.person_outline_rounded),
                   selectedIcon: Icon(Icons.person_rounded),
-                  label: 'Profile',
+                  label: tr('Profile'),
                 ),
               ],
             ),

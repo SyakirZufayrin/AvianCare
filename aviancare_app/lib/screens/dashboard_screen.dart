@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../logic/coop_rules.dart';
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
@@ -38,7 +39,7 @@ class DashboardScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Hello, ${user.fullName.split(' ').first}',
+                  tr('Hello, ${user.fullName.split(' ').first}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -56,7 +57,7 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  '${user.henCount} hens',
+                  tr('${user.henCount} hens'),
                   style: const TextStyle(fontSize: 13),
                 ),
               ],
@@ -148,11 +149,13 @@ class DashboardScreen extends StatelessWidget {
                     Icons.wind_power_rounded,
                     AppColors.primary,
                   ),
-                  title: const Text('Fan & pump'),
+                  title: Text(tr('Fan & pump')),
                   subtitle: Text(
-                    r == null
-                        ? 'Unavailable'
-                        : 'Fan ${r.fanOn ? "on" : "off"}   ·   Pump ${r.pumpOn ? "on" : "off"}',
+                    tr(
+                      r == null
+                          ? 'Unavailable'
+                          : 'Fan ${r.fanOn ? "on" : "off"}   ·   Pump ${r.pumpOn ? "on" : "off"}',
+                    ),
                   ),
                   trailing: const Icon(Icons.chevron_right),
                 ),
@@ -163,9 +166,13 @@ class DashboardScreen extends StatelessWidget {
                     Icons.cleaning_services_rounded,
                     AppColors.normal,
                   ),
-                  title: const Text('Hygiene'),
+                  title: Text(tr('Hygiene')),
                   subtitle: Text(
-                    coop.cleaningDue ? 'Cleaning is due' : 'Cleaning on track',
+                    tr(
+                      coop.cleaningDue
+                          ? 'Cleaning is due'
+                          : 'Cleaning on track',
+                    ),
                   ),
                   trailing: StatusBadge(label: hygiene, level: hygieneLevel),
                 ),
@@ -245,10 +252,10 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(label, style: const TextStyle(fontSize: 13)),
+                Text(tr(label), style: const TextStyle(fontSize: 13)),
                 if (alert)
                   Text(
-                    levelLabel(level),
+                    tr(levelLabel(level)),
                     style: TextStyle(
                       color: levelColor,
                       fontSize: 12,
@@ -291,12 +298,16 @@ class DashboardScreen extends StatelessWidget {
                       IconBadge(icon, color, size: 36),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            tr(name),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
                       ),
@@ -324,11 +335,13 @@ class DashboardScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      level == null
-                          ? 'Unavailable'
-                          : low
-                          ? lowText
-                          : 'Enough',
+                      tr(
+                        level == null
+                            ? 'Unavailable'
+                            : low
+                            ? lowText
+                            : 'Enough',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -383,7 +396,7 @@ class SourceRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    label,
+                    tr(label),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary,
@@ -393,20 +406,20 @@ class SourceRow extends StatelessWidget {
                 ),
                 IconButton(
                   color: AppColors.primary,
-                  tooltip: 'Data source',
+                  tooltip: tr('Data source'),
                   onPressed: () => showSourceSheet(context, coop),
                   icon: const Icon(Icons.cloud_outlined),
                 ),
                 IconButton(
                   color: AppColors.primary,
-                  tooltip: 'Refresh',
+                  tooltip: tr('Refresh'),
                   onPressed: coop.refresh,
                   icon: const Icon(Icons.sync_rounded),
                 ),
                 if (coop.mode == SourceMode.demo)
                   IconButton(
                     color: AppColors.primary,
-                    tooltip: 'Demo conditions',
+                    tooltip: tr('Demo conditions'),
                     onPressed: () => showScenarioSheet(context, coop),
                     icon: const Icon(Icons.tune_rounded),
                   ),
@@ -416,7 +429,7 @@ class SourceRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12, right: 10),
                 child: Text(
-                  problem,
+                  tr(problem),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,

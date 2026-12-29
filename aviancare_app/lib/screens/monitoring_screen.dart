@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 import 'package:flutter/material.dart';
 
 import '../logic/coop_rules.dart';
@@ -148,7 +150,7 @@ class MonitoringScreen extends StatelessWidget {
               ),
             ),
             Text(
-              name,
+              tr(name),
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -156,7 +158,7 @@ class MonitoringScreen extends StatelessWidget {
               ),
             ),
             Text(
-              'Best: ${best.$1.round()}–${best.$2.round()}$unit',
+              tr('Best: ${best.$1.round()}–${best.$2.round()}$unit'),
               style: const TextStyle(fontSize: 12.5),
             ),
           ],
@@ -191,14 +193,14 @@ class MonitoringScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        tr(name),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      Text(detail, style: const TextStyle(fontSize: 12.5)),
+                      Text(tr(detail), style: const TextStyle(fontSize: 12.5)),
                     ],
                   ),
                 ),

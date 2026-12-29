@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
@@ -37,7 +38,7 @@ class StatusBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        critical ? 'Critical: act now' : 'Action needed',
+                        tr(critical ? 'Critical: act now' : 'Action needed'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 16,
@@ -45,7 +46,7 @@ class StatusBanner extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        issues.map((i) => i.text).join(' · '),
+                        issues.map((i) => tr(i.text)).join(' · '),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: Colors.white),

@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -50,19 +52,21 @@ class Notifier {
 
   Future<void> show(CoopAlert a) {
     final critical = a.severity == StatusLevel.critical;
-    final text = '${a.message} ${a.action}';
+    final text = '${tr(a.message)} ${tr(a.action)}';
     return _plugin.show(
       // A newer alert about the same problem replaces the older one.
       id: 1000 + a.title.codeUnits.fold(0, (h, c) => (h * 31 + c) % 100000),
-      title: '${critical ? '🔴 CRITICAL' : '🟠 Action needed'}: ${a.title}',
+      title:
+          '${critical ? '🔴 ${tr('CRITICAL')}' : '🟠 ${tr('Action needed')}'}: '
+          '${tr(a.title)}',
       body: text,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           critical ? 'coop_critical' : 'coop_warning',
-          critical ? 'Critical alerts' : 'Action needed',
+          tr(critical ? 'Critical alerts' : 'Action needed'),
           channelDescription: critical
-              ? 'Problems that need action immediately'
-              : 'Problems that need action soon',
+              ? tr('Problems that need action immediately')
+              : tr('Problems that need action soon'),
           importance: critical ? Importance.max : Importance.high,
           priority: critical ? Priority.max : Priority.high,
           category: critical

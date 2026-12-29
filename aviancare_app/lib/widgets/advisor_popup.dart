@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/advisor_controller.dart';
 import '../state/coop_controller.dart';
@@ -35,7 +36,7 @@ enum AdvisorTopic {
     AppColors.warningBg,
   ),
   smell(
-    'Macam mana nak kurangkan bau reban?',
+    'How do I reduce the coop smell?',
     Icons.air_rounded,
     AppColors.normal,
     AppColors.normalBg,
@@ -102,7 +103,7 @@ class _AdvisorBubbleState extends State<AdvisorBubble> {
                   onPanEnd: (_) => _rest(),
                   onPanCancel: _rest,
                   child: Tooltip(
-                    message: 'AI Advisor',
+                    message: tr('AI Advisor'),
                     // A long press starts a drag, not the label.
                     triggerMode: TooltipTriggerMode.manual,
                     child: Material(
@@ -145,7 +146,7 @@ Future<void> showAdvisor(
 }) => showGeneralDialog<void>(
   context: context,
   barrierDismissible: true,
-  barrierLabel: 'Close advisor',
+  barrierLabel: tr('Close advisor'),
   barrierColor: Colors.black45,
   transitionDuration: const Duration(milliseconds: 200),
   transitionBuilder: (_, animation, _, child) => FadeTransition(
@@ -247,11 +248,11 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
                 return Center(
                   child: ActionChip(
                     avatar: Icon(t.icon, size: 17, color: t.color),
-                    label: Text(t.question),
+                    label: Text(tr(t.question)),
                     backgroundColor: t.background,
                     side: BorderSide.none,
                     shape: const StadiumBorder(),
-                    onPressed: () => _ask(t.question),
+                    onPressed: () => _ask(tr(t.question)),
                   ),
                 );
               },
@@ -259,10 +260,10 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
           ),
         _inputRow(a),
         if (!compact)
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
             child: Text(
-              'AI can be wrong. See a veterinarian for sick hens.',
+              tr('AI can be wrong. See a veterinarian for sick hens.'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11.5),
             ),
@@ -289,8 +290,8 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'AI Advisor',
+                Text(
+                  tr('AI Advisor'),
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -298,8 +299,8 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
                   ),
                 ),
                 if (!compact)
-                  const Text(
-                    'Your laying hen helper',
+                  Text(
+                    tr('Your laying hen helper'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.white, fontSize: 12.5),
@@ -309,20 +310,20 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
           ),
           if (!started && a.messages.isNotEmpty)
             IconButton(
-              tooltip: 'Previous chat',
+              tooltip: tr('Previous chat'),
               color: Colors.white,
               onPressed: () => setState(() => _showChat = true),
               icon: const Icon(Icons.history_rounded),
             ),
           if (started)
             IconButton(
-              tooltip: 'Clear chat',
+              tooltip: tr('Clear chat'),
               color: Colors.white,
               onPressed: a.clear,
               icon: const Icon(Icons.delete_sweep_outlined),
             ),
           IconButton(
-            tooltip: 'Close',
+            tooltip: tr('Close'),
             color: Colors.white,
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.close_rounded),
@@ -347,7 +348,7 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
               textInputAction: TextInputAction.send,
               onSubmitted: _ask,
               decoration: InputDecoration(
-                hintText: 'Ask a question',
+                hintText: tr('Ask a question'),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 18,
@@ -360,7 +361,7 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
           ),
           const SizedBox(width: 6),
           IconButton.filled(
-            tooltip: 'Send',
+            tooltip: tr('Send'),
             onPressed: a.busy ? null : () => _ask(_input.text),
             icon: const Icon(Icons.arrow_upward_rounded),
           ),
@@ -375,19 +376,19 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
       children: [
         Text(
-          'Hi ${widget.user.fullName.split(' ').first}, how can I help?',
+          tr('Hi ${widget.user.fullName.split(' ').first}, how can I help?'),
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const Text('Common questions', style: TextStyle(fontSize: 13)),
+        Text(tr('Common questions'), style: TextStyle(fontSize: 13)),
         const SizedBox(height: 12),
         // Needs the AI: the built-in tips do not know the readings.
         if (a.hasKey) ...[
           _QuestionCard(
-            question: 'How is my coop right now?',
+            question: tr('How is my coop right now?'),
             icon: Icons.monitor_heart_rounded,
             color: AppColors.primary,
             background: AppColors.primaryLight,
@@ -410,8 +411,10 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
             ),
           ),
         if (!a.hasKey)
-          const Text(
-            'Basic tips only. Add a Gemini API key in Profile to get AI answers about your coop.',
+          Text(
+            tr(
+              'Basic tips only. Add a Gemini API key in Profile to get AI answers about your coop.',
+            ),
             style: TextStyle(fontSize: 12),
           ),
       ],
@@ -441,7 +444,7 @@ class _QuestionCard extends StatelessWidget {
   });
 
   _QuestionCard.of(AdvisorTopic t, this.onTap)
-    : question = t.question,
+    : question = tr(t.question),
       icon = t.icon,
       color = t.color,
       background = t.background;
@@ -538,7 +541,7 @@ class _TypingDotsState extends State<_TypingDots>
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Thinking',
+    label: tr('Thinking'),
     child: AnimatedBuilder(
       animation: _wave,
       builder: (_, _) => Row(
@@ -569,7 +572,7 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = SelectableText(
-      m.text,
+      m.isError ? tr(m.text) : m.text,
       style: TextStyle(
         height: 1.4,
         color: m.isUser ? Colors.white : AppColors.textPrimary,
@@ -582,8 +585,8 @@ class _Bubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (m.isOffline)
-              const Text(
-                'Basic tip',
+              Text(
+                tr('Basic tip'),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,

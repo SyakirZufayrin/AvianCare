@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -86,7 +88,7 @@ class StatusBadge extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              label,
+              tr(label),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -121,7 +123,7 @@ class SectionHeader extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            title,
+            tr(title),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
@@ -140,7 +142,7 @@ class SectionHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                actionLabel!,
+                tr(actionLabel!),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -194,8 +196,8 @@ class GradientCard extends StatelessWidget {
 
 String formatTimeAgo(DateTime dt) {
   final diff = DateTime.now().difference(dt);
-  if (diff.inSeconds < 60) return 'Just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  return '${diff.inDays}d ago';
+  if (diff.inSeconds < 60) return tr('Just now');
+  if (diff.inMinutes < 60) return tr('${diff.inMinutes}m ago');
+  if (diff.inHours < 24) return tr('${diff.inHours}h ago');
+  return tr('${diff.inDays}d ago');
 }

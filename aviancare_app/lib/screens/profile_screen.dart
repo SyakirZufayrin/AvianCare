@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../state/advisor_controller.dart';
 import '../state/auth_controller.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/language_picker.dart';
 import '../widgets/source_sheets.dart';
 import '../widgets/status_widgets.dart';
 
@@ -29,16 +31,16 @@ class ProfileScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('Your coop history stays on this device.'),
+        title: Text(tr('Log out?')),
+        content: Text(tr('Your coop history stays on this device.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(tr('Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Log Out'),
+            child: Text(tr('Log Out')),
           ),
         ],
       ),
@@ -75,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       _fact(Icons.home_rounded, user.coopName),
-                      _fact(Icons.egg_rounded, '${user.henCount} hens'),
+                      _fact(Icons.egg_rounded, tr('${user.henCount} hens')),
                     ],
                   ),
                 ],
@@ -114,6 +116,13 @@ class ProfileScreen extends StatelessWidget {
         child: Column(
           children: [
             _item(
+              Icons.translate_rounded,
+              AppColors.normal,
+              'Language',
+              language.value.label,
+              () => showLanguageSheet(context),
+            ),
+            _item(
               Icons.cloud_rounded,
               AppColors.info,
               'Data source',
@@ -136,9 +145,11 @@ class ProfileScreen extends StatelessWidget {
                 Icons.notifications_rounded,
                 AppColors.critical,
               ),
-              title: const Text('Phone notifications'),
-              subtitle: const Text(
-                'Vibrate and sound when action is needed. With the ESP32 as data source, also while the app is closed.',
+              title: Text(tr('Phone notifications')),
+              subtitle: Text(
+                tr(
+                  'Vibrate and sound when action is needed. With the ESP32 as data source, also while the app is closed.',
+                ),
               ),
               value: coop.settings.popupsEnabled,
               onChanged: coop.setPopups,
@@ -159,7 +170,7 @@ class ProfileScreen extends StatelessWidget {
           minimumSize: const Size.fromHeight(56),
         ),
         icon: const Icon(Icons.logout_rounded),
-        label: const Text('Log Out'),
+        label: Text(tr('Log Out')),
       ),
     ],
   );
@@ -194,8 +205,8 @@ class ProfileScreen extends StatelessWidget {
     VoidCallback onTap,
   ) => ListTile(
     leading: IconBadge(icon, color),
-    title: Text(title),
-    subtitle: subtitle == null ? null : Text(subtitle),
+    title: Text(tr(title)),
+    subtitle: subtitle == null ? null : Text(tr(subtitle)),
     trailing: const Icon(Icons.chevron_right),
     onTap: onTap,
   );
@@ -248,8 +259,8 @@ class _EditProfileState extends State<_EditProfile> {
           TextFormField(
             controller: _name,
             validator: validateRequired('your name'),
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
+            decoration: InputDecoration(
+              labelText: tr('Full Name'),
               prefixIcon: Icon(Icons.person_outline_rounded),
             ),
           ),
@@ -257,16 +268,16 @@ class _EditProfileState extends State<_EditProfile> {
             controller: _phone,
             keyboardType: TextInputType.phone,
             validator: validatePhone,
-            decoration: const InputDecoration(
-              labelText: 'Phone Number',
+            decoration: InputDecoration(
+              labelText: tr('Phone Number'),
               prefixIcon: Icon(Icons.phone_outlined),
             ),
           ),
           TextFormField(
             controller: _coop,
             validator: validateRequired('a coop name'),
-            decoration: const InputDecoration(
-              labelText: 'Coop Name',
+            decoration: InputDecoration(
+              labelText: tr('Coop Name'),
               prefixIcon: Icon(Icons.home_outlined),
             ),
           ),
@@ -277,11 +288,11 @@ class _EditProfileState extends State<_EditProfile> {
             validator: (v) {
               final n = int.tryParse(v?.trim() ?? '');
               return n == null || n < 1 || n > 10000
-                  ? 'Enter the number of hens'
+                  ? tr('Enter the number of hens')
                   : null;
             },
-            decoration: const InputDecoration(
-              labelText: 'Number of Hens',
+            decoration: InputDecoration(
+              labelText: tr('Number of Hens'),
               prefixIcon: Icon(Icons.egg_outlined),
             ),
           ),
@@ -330,13 +341,14 @@ class _ChangePasswordState extends State<_ChangePassword> {
             controller: _current,
             label: 'Current Password',
             validator: (v) =>
-                (v ?? '').isEmpty ? 'Enter your current password' : null,
+                (v ?? '').isEmpty ? tr('Enter your current password') : null,
           ),
           PasswordField(controller: _next, label: 'New Password'),
           PasswordField(
             controller: _confirm,
             label: 'Confirm New Password',
-            validator: (v) => v == _next.text ? null : 'Passwords do not match',
+            validator: (v) =>
+                v == _next.text ? null : tr('Passwords do not match'),
             onSubmitted: submit,
           ),
         ],
@@ -372,8 +384,10 @@ class _GeminiKeyFormState extends State<_GeminiKeyForm> {
       navigator.pop();
     },
     fields: (submit) => [
-      const Text(
-        'Create a key at aistudio.google.com/apikey. It is stored only on this device. Leave empty to remove it.',
+      Text(
+        tr(
+          'Create a key at aistudio.google.com/apikey. It is stored only on this device. Leave empty to remove it.',
+        ),
       ),
       PasswordField(
         controller: _key,

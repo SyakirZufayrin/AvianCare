@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../services/coop_source.dart';
 import '../state/coop_controller.dart';
@@ -36,8 +37,8 @@ void showScenarioSheet(BuildContext context, CoopController coop) =>
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: _scenarioBadge(s),
-              title: Text(s.label),
-              subtitle: Text(s.detail),
+              title: Text(tr(s.label)),
+              subtitle: Text(tr(s.detail)),
               trailing: coop.scenario == s
                   ? const Icon(Icons.check_circle, color: AppColors.primary)
                   : null,
@@ -115,27 +116,32 @@ class _SourceFormState extends State<_SourceForm> {
     },
     fields: (_) => [
       SegmentedButton<SourceMode>(
-        segments: const [
-          ButtonSegment(value: SourceMode.demo, label: Text('Demo')),
+        segments: [
+          ButtonSegment(value: SourceMode.demo, label: Text(tr('Demo'))),
           ButtonSegment(
             value: SourceMode.firebase,
-            label: Text('ESP32 (Firebase)'),
+            label: Text(tr('ESP32 (Firebase)')),
           ),
         ],
         selected: {_mode},
         onSelectionChanged: (s) => setState(() => _mode = s.first),
       ),
       Text(
-        _mode == SourceMode.demo
-            ? 'Simulated readings that behave like the real coop. Demo history is kept apart from real history.'
-            : 'Reads what the ESP32 writes to Firebase Realtime Database.',
+        tr(
+          _mode == SourceMode.demo
+              ? 'Simulated readings that behave like the real coop. Demo history is kept apart from real history.'
+              : 'Reads what the ESP32 writes to Firebase Realtime Database.',
+        ),
       ),
       if (_mode == SourceMode.firebase) ...[
         TextFormField(
           controller: _url,
           keyboardType: TextInputType.url,
-          validator: (v) => FirebaseCoopSource.validateUrl(v ?? ''),
-          decoration: const InputDecoration(labelText: 'Database URL'),
+          validator: (v) {
+            final problem = FirebaseCoopSource.validateUrl(v ?? '');
+            return problem == null ? null : tr(problem);
+          },
+          decoration: InputDecoration(labelText: tr('Database URL')),
         ),
         PasswordField(
           controller: _secret,

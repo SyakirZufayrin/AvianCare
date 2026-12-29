@@ -1,3 +1,5 @@
+import '../l10n/language.dart';
+
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -96,9 +98,15 @@ class GeminiService {
 String offlineTip(String question) {
   final q = question.toLowerCase();
   bool has(List<String> words) => words.any(q.contains);
-  final malay = RegExp(
-    r'\b(apa|macam|mana|berapa|kenapa|mengapa|bagaimana|bila|boleh|nak|saya|ayam|reban|telur|makan|makanan|minum|sakit|panas|suhu|bau|bersih|cuci|dedak|penyakit)\b',
-  ).hasMatch(q);
+  bool written(String words) => RegExp('\\b($words)\\b').hasMatch(q);
+  final inMalay = written(
+    'apa|macam|mana|berapa|kenapa|mengapa|bagaimana|bila|boleh|nak|saya|ayam|reban|telur|makan|makanan|minum|sakit|panas|suhu|bau|bersih|cuci|dedak|penyakit',
+  );
+  final inEnglish = written(
+    'what|how|why|when|the|is|are|my|do|does|should|can|hens?|eggs?|water|feed|sick|hot|clean',
+  );
+  // Answer in the language of the question; if unclear, in that of the app.
+  final malay = inMalay || (language.value == AppLanguage.malay && !inEnglish);
   String tip(String english, String bahasa) => malay ? bahasa : english;
   if (has(['sick', 'disease', 'health', 'sakit', 'penyakit', 'lemah'])) {
     return tip(
@@ -138,6 +146,6 @@ String offlineTip(String question) {
   }
   return tip(
     'I can offer basic tips on feed, water, eggs, heat, hygiene and illness. Add a Gemini API key in Profile for full answers based on your coop.',
-    'Saya boleh beri tip asas tentang makanan, air, telur, haba, kebersihan dan penyakit. Tambah kunci API Gemini di Profile untuk jawapan penuh berdasarkan reban anda.',
+    'Saya boleh beri tip asas tentang makanan, air, telur, haba, kebersihan dan penyakit. Tambah kunci API Gemini di Profil untuk jawapan penuh berdasarkan reban anda.',
   );
 }

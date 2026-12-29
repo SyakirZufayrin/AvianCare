@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/language.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
@@ -88,7 +89,7 @@ class _HistoryChartState extends State<HistoryChart> {
                       isDense: true,
                       items: [
                         for (final m in Metric.values)
-                          DropdownMenuItem(value: m, child: Text(m.label)),
+                          DropdownMenuItem(value: m, child: Text(tr(m.label))),
                       ],
                       onChanged: (m) => setState(() => _metric = m!),
                     ),
@@ -100,7 +101,7 @@ class _HistoryChartState extends State<HistoryChart> {
                         Padding(
                           padding: const EdgeInsets.only(left: 6),
                           child: ChoiceChip(
-                            label: Text('${h}h'),
+                            label: Text(tr('${h}h')),
                             showCheckmark: false,
                             selected: _hours == h,
                             onSelected: (_) => setState(() => _hours = h),
@@ -150,7 +151,7 @@ class _HistoryChartState extends State<HistoryChart> {
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(tr(label), style: const TextStyle(fontSize: 12)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

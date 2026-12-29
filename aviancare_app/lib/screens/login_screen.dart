@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/language.dart';
 import '../state/auth_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/coop_banner.dart';
+import '../widgets/language_picker.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.auth});
@@ -64,7 +66,7 @@ class _LoginScreenState extends State<LoginScreen> {
       SizedBox(
         height: sceneHeight,
         width: double.infinity,
-        child: const FarmBackdrop(
+        child: FarmBackdrop(
           covered: 24,
           child: SafeArea(
             bottom: false,
@@ -80,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       FittedBox(
                         child: Text(
-                          'AvianCare',
+                          tr('AvianCare'),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 38,
@@ -91,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Smart coop monitoring',
+                        tr('Smart coop monitoring'),
                         style: TextStyle(color: Colors.white),
                       ),
                     ],
@@ -100,6 +102,14 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ),
+        ),
+      ),
+      const Positioned(
+        top: 0,
+        right: 0,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(padding: EdgeInsets.all(14), child: LanguageToggle()),
         ),
       ),
       Container(
@@ -112,8 +122,8 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Welcome back',
+            Text(
+              tr('Welcome back'),
               style: TextStyle(
                 fontSize: 27,
                 fontWeight: FontWeight.w800,
@@ -122,7 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 2),
-            const Text('Sign in to monitor your coop'),
+            Text(tr('Sign in to monitor your coop')),
             const SizedBox(height: 22),
             AsyncForm(
               submitLabel: 'Log In',
@@ -133,8 +143,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   validator: validateEmail,
-                  decoration: const InputDecoration(
-                    labelText: 'Email Address',
+                  decoration: InputDecoration(
+                    labelText: tr('Email Address'),
                     prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                 ),
@@ -142,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _password,
                   label: 'Password',
                   validator: (v) =>
-                      (v ?? '').isEmpty ? 'Enter your password' : null,
+                      (v ?? '').isEmpty ? tr('Enter your password') : null,
                   onSubmitted: submit,
                 ),
               ],
@@ -153,17 +163,17 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: () => _open(
                   ResetPasswordScreen(auth: widget.auth, email: _email.text),
                 ),
-                child: const Text('Forgot Password?'),
+                child: Text(tr('Forgot Password?')),
               ),
             ),
             Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text('New user?'),
+                Text(tr('New user?')),
                 TextButton(
                   onPressed: () => _open(RegisterScreen(auth: widget.auth)),
-                  child: const Text('Create Account'),
+                  child: Text(tr('Create Account')),
                 ),
               ],
             ),
@@ -220,8 +230,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
             validator: validateRequired('your name'),
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
+            decoration: InputDecoration(
+              labelText: tr('Full Name'),
               prefixIcon: Icon(Icons.person_outline_rounded),
             ),
           ),
@@ -230,8 +240,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             validator: validateEmail,
-            decoration: const InputDecoration(
-              labelText: 'Email Address',
+            decoration: InputDecoration(
+              labelText: tr('Email Address'),
               prefixIcon: Icon(Icons.mail_outline_rounded),
             ),
           ),
@@ -241,10 +251,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             textInputAction: TextInputAction.next,
             validator: validatePhone,
             decoration: InputDecoration(
-              labelText: 'Phone Number',
+              labelText: tr('Phone Number'),
               helperText: widget.auth.service.resetsByEmail
                   ? null
-                  : 'Used to reset your password if you forget it',
+                  : tr('Used to reset your password if you forget it'),
               helperMaxLines: 2,
               prefixIcon: const Icon(Icons.phone_outlined),
             ),
@@ -254,7 +264,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controller: _confirm,
             label: 'Confirm Password',
             validator: (v) =>
-                v == _password.text ? null : 'Passwords do not match',
+                v == _password.text ? null : tr('Passwords do not match'),
             onSubmitted: submit,
           ),
         ],
@@ -320,8 +330,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               validator: validateEmail,
-              decoration: const InputDecoration(
-                labelText: 'Email Address',
+              decoration: InputDecoration(
+                labelText: tr('Email Address'),
                 prefixIcon: Icon(Icons.mail_outline_rounded),
               ),
             ),
@@ -330,8 +340,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 validator: validatePhone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Number',
+                decoration: InputDecoration(
+                  labelText: tr('Phone Number'),
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
               ),

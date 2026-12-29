@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/language.dart';
 import 'models/models.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
@@ -32,7 +34,7 @@ Future<void> main() async {
   );
 }
 
-class AvianCareApp extends StatelessWidget {
+class AvianCareApp extends StatefulWidget {
   const AvianCareApp({
     super.key,
     required this.auth,
@@ -49,25 +51,62 @@ class AvianCareApp extends StatelessWidget {
   final Notifier? notifier;
 
   @override
+  State<AvianCareApp> createState() => _AvianCareAppState();
+}
+
+class _AvianCareAppState extends State<AvianCareApp> {
+  @override
+  void initState() {
+    super.initState();
+    language.value = widget.settings.appLanguage;
+    language.addListener(_onLanguage);
+  }
+
+  @override
+  void dispose() {
+    language.removeListener(_onLanguage);
+    super.dispose();
+  }
+
+  void _onLanguage() {
+    widget.settings.setAppLanguage(language.value);
+    if (widget.notifier != null) BackgroundMonitor.updateLanguage();
+    // Texts are read outside the widget tree, so every widget is rebuilt.
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    rebuild(context as Element);
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'AvianCare',
+    locale: Locale(language.value.code),
+    supportedLocales: [for (final l in AppLanguage.values) Locale(l.code)],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     debugShowCheckedModeBanner: false,
     theme: AppTheme.lightTheme,
     home: ListenableBuilder(
-      listenable: auth,
+      listenable: widget.auth,
       builder: (context, _) {
-        final user = auth.user;
+        final user = widget.auth.user;
         return user == null
-            ? LoginScreen(auth: auth)
+            ? LoginScreen(auth: widget.auth)
             : _Session(
                 key: ValueKey(user.id),
-                auth: auth,
+                auth: widget.auth,
                 user: user,
-                settings: settings,
-                notifier: notifier,
+                settings: widget.settings,
+                notifier: widget.notifier,
                 createSource:
-                    createSource ??
-                    (mode) => createCoopSource(mode, settings, auth.service),
+                    widget.createSource ??
+                    (mode) => createCoopSource(
+                      mode,
+                      widget.settings,
+                      widget.auth.service,
+                    ),
               );
       },
     ),
