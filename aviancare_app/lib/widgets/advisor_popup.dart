@@ -6,16 +6,53 @@ import '../models/models.dart';
 import '../state/advisor_controller.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
+import 'coop_banner.dart';
 
 /// Common questions, each of which also has a built-in answer.
-const advisorQuestions = [
-  'How much feed do my hens need?',
-  'How much water do hens drink?',
-  'Why are my hens laying fewer eggs?',
-  'What should I do when it is too hot?',
-  'Macam mana nak kurangkan bau reban?',
-  'How do I spot a sick hen?',
-];
+enum AdvisorTopic {
+  feed(
+    'How much feed do my hens need?',
+    Icons.grass_rounded,
+    AppColors.accentDark,
+    AppColors.accentLight,
+  ),
+  water(
+    'How much water do hens drink?',
+    Icons.water_drop_rounded,
+    AppColors.info,
+    AppColors.infoBg,
+  ),
+  eggs(
+    'Why are my hens laying fewer eggs?',
+    Icons.egg_rounded,
+    AppColors.primary,
+    AppColors.primaryLight,
+  ),
+  heat(
+    'What should I do when it is too hot?',
+    Icons.wb_sunny_rounded,
+    AppColors.warning,
+    AppColors.warningBg,
+  ),
+  smell(
+    'Macam mana nak kurangkan bau reban?',
+    Icons.air_rounded,
+    AppColors.normal,
+    AppColors.normalBg,
+  ),
+  illness(
+    'How do I spot a sick hen?',
+    Icons.medical_services_rounded,
+    AppColors.critical,
+    AppColors.criticalBg,
+  );
+
+  const AdvisorTopic(this.question, this.icon, this.color, this.background);
+  final String question;
+  final IconData icon;
+  final Color color;
+  final Color background;
+}
 
 /// A round button floating over the page. It can be dragged out of the way and
 /// comes to rest at the nearer side. Must be placed in a [Stack].
@@ -169,15 +206,18 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440, maxHeight: 520),
+            constraints: const BoxConstraints(maxWidth: 440, maxHeight: 615),
             child: Material(
               color: AppColors.surface,
               elevation: 12,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
               child: ListenableBuilder(
                 listenable: widget.advisor,
-                builder: (context, _) => _content(typing: keyboard > 0),
+                builder: (_, _) => LayoutBuilder(
+                  builder: (_, box) =>
+                      _content(compact: keyboard > 0 || box.maxHeight < 360),
+                ),
               ),
             ),
           ),
@@ -186,100 +226,42 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
     );
   }
 
-  Widget _content({required bool typing}) {
+  /// [compact] leaves room for the answers while typing or on a low screen.
+  Widget _content({required bool compact}) {
     final a = widget.advisor;
     final started = _showChat && a.messages.isNotEmpty;
     return Column(
       children: [
-        ColoredBox(
-          color: AppColors.primary,
-          child: Row(
-            children: [
-              const SizedBox(width: 16),
-              const Icon(Icons.auto_awesome_rounded, color: Colors.white),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'AI Advisor',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (!started && a.messages.isNotEmpty)
-                IconButton(
-                  tooltip: 'Previous chat',
-                  color: Colors.white,
-                  onPressed: () => setState(() => _showChat = true),
-                  icon: const Icon(Icons.history_rounded),
-                ),
-              if (started)
-                IconButton(
-                  tooltip: 'Clear chat',
-                  color: Colors.white,
-                  onPressed: a.clear,
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                ),
-              IconButton(
-                tooltip: 'Close',
-                color: Colors.white,
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-        ),
+        _header(a, started: started, compact: compact),
         Expanded(child: started ? _chat(a) : _questions(a)),
         // The questions stay within reach during a chat.
-        if (started && !typing)
+        if (started && !compact)
           SizedBox(
-            height: 48,
+            height: 50,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              itemCount: advisorQuestions.length,
+              itemCount: AdvisorTopic.values.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => Center(
-                child: ActionChip(
-                  label: Text(advisorQuestions[i]),
-                  onPressed: () => _ask(advisorQuestions[i]),
-                ),
-              ),
+              itemBuilder: (_, i) {
+                final t = AdvisorTopic.values[i];
+                return Center(
+                  child: ActionChip(
+                    avatar: Icon(t.icon, size: 17, color: t.color),
+                    label: Text(t.question),
+                    backgroundColor: t.background,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
+                    onPressed: () => _ask(t.question),
+                  ),
+                );
+              },
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: _ask,
-                  decoration: const InputDecoration(
-                    hintText: 'Ask a question',
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Send',
-                color: AppColors.primary,
-                onPressed: a.busy ? null : () => _ask(_input.text),
-                icon: const Icon(Icons.send_rounded),
-              ),
-            ],
-          ),
-        ),
-        if (!typing)
+        _inputRow(a),
+        if (!compact)
           const Padding(
-            padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+            padding: EdgeInsets.fromLTRB(14, 0, 14, 12),
             child: Text(
               'AI can be wrong. See a veterinarian for sick hens.',
               textAlign: TextAlign.center,
@@ -290,65 +272,294 @@ class _AdvisorPopupState extends State<_AdvisorPopup> {
     );
   }
 
-  Widget _questions(AdvisorController a) => ListView(
-    padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
-    children: [
-      const Text(
-        'Common questions',
-        style: TextStyle(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      const SizedBox(height: 8),
-      for (final q in [
-        // Needs the AI: the built-in tips do not know the readings.
-        if (a.hasKey) 'How is my coop right now?',
-        ...advisorQuestions,
-      ])
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: AppColors.primaryLight,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _ask(q),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                child: Text(
-                  q,
-                  style: const TextStyle(
-                    color: AppColors.primaryDark,
-                    fontWeight: FontWeight.w600,
+  Widget _header(
+    AdvisorController a, {
+    required bool started,
+    required bool compact,
+  }) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(colors: AppColors.heroGradient),
+    ),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, compact ? 4 : 14, 6, compact ? 4 : 14),
+      child: Row(
+        children: [
+          HenAvatar(size: compact ? 34 : 50),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'AI Advisor',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
+                if (!compact)
+                  const Text(
+                    'Your laying hen helper',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 12.5),
+                  ),
+              ],
+            ),
+          ),
+          if (!started && a.messages.isNotEmpty)
+            IconButton(
+              tooltip: 'Previous chat',
+              color: Colors.white,
+              onPressed: () => setState(() => _showChat = true),
+              icon: const Icon(Icons.history_rounded),
+            ),
+          if (started)
+            IconButton(
+              tooltip: 'Clear chat',
+              color: Colors.white,
+              onPressed: a.clear,
+              icon: const Icon(Icons.delete_sweep_outlined),
+            ),
+          IconButton(
+            tooltip: 'Close',
+            color: Colors.white,
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _inputRow(AdvisorController a) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(26),
+      borderSide: BorderSide(color: color),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _input,
+              textInputAction: TextInputAction.send,
+              onSubmitted: _ask,
+              decoration: InputDecoration(
+                hintText: 'Ask a question',
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
+                enabledBorder: border(AppColors.border),
+                focusedBorder: border(AppColors.primary),
               ),
             ),
           ),
-        ),
-      if (!a.hasKey)
-        const Text(
-          'Basic tips only. Add a Gemini API key in Profile to get AI answers about your coop.',
-          style: TextStyle(fontSize: 12),
-        ),
-    ],
-  );
+          const SizedBox(width: 6),
+          IconButton.filled(
+            tooltip: 'Send',
+            onPressed: a.busy ? null : () => _ask(_input.text),
+            icon: const Icon(Icons.arrow_upward_rounded),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget _chat(AdvisorController a) => ListView(
-    reverse: true,
-    padding: const EdgeInsets.all(14),
-    children: [
-      if (a.busy)
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(padding: EdgeInsets.all(12), child: Text('Thinking…')),
+  Widget _questions(AdvisorController a) {
+    const topics = AdvisorTopic.values;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
+      children: [
+        Text(
+          'Hi ${widget.user.fullName.split(' ').first}, how can I help?',
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      for (final m in a.messages.reversed) _Bubble(m),
-    ],
+        const Text('Common questions', style: TextStyle(fontSize: 13)),
+        const SizedBox(height: 12),
+        // Needs the AI: the built-in tips do not know the readings.
+        if (a.hasKey) ...[
+          _QuestionCard(
+            question: 'How is my coop right now?',
+            icon: Icons.monitor_heart_rounded,
+            color: AppColors.primary,
+            background: AppColors.primaryLight,
+            onTap: _ask,
+          ),
+          const SizedBox(height: 10),
+        ],
+        for (var i = 0; i < topics.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _QuestionCard.of(topics[i], _ask)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _QuestionCard.of(topics[i + 1], _ask)),
+                ],
+              ),
+            ),
+          ),
+        if (!a.hasKey)
+          const Text(
+            'Basic tips only. Add a Gemini API key in Profile to get AI answers about your coop.',
+            style: TextStyle(fontSize: 12),
+          ),
+      ],
+    );
+  }
+
+  Widget _chat(AdvisorController a) => ColoredBox(
+    color: AppColors.surfaceVariant,
+    child: ListView(
+      reverse: true,
+      padding: const EdgeInsets.all(14),
+      children: [
+        if (a.busy) const _AdvisorRow(child: _TypingDots()),
+        for (final m in a.messages.reversed) _Bubble(m),
+      ],
+    ),
+  );
+}
+
+class _QuestionCard extends StatelessWidget {
+  const _QuestionCard({
+    required this.question,
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.onTap,
+  });
+
+  _QuestionCard.of(AdvisorTopic t, this.onTap)
+    : question = t.question,
+      icon = t.icon,
+      color = t.color,
+      background = t.background;
+
+  final String question;
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: background,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => onTap(question),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: color,
+              child: Icon(icon, size: 18, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              question,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13.5,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Something the advisor says, next to its face.
+class _AdvisorRow extends StatelessWidget {
+  const _AdvisorRow({required this.child, this.color = AppColors.surface});
+  final Widget child;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 5, bottom: 5, right: 24),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const HenAvatar(size: 30),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: const BorderRadius.all(Radius.circular(18))
+                  .copyWith(bottomLeft: const Radius.circular(4)),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: child,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Thinking',
+    child: AnimatedBuilder(
+      animation: _wave,
+      builder: (_, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 5),
+              child: Opacity(
+                opacity:
+                    .35 + .65 * max(0, sin((_wave.value - i / 5) * 2 * pi)),
+                child: const CircleAvatar(
+                  radius: 4,
+                  backgroundColor: AppColors.primary,
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -357,37 +568,46 @@ class _Bubble extends StatelessWidget {
   final ChatMessage m;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: m.isUser ? Alignment.centerRight : Alignment.centerLeft,
-    child: Container(
-      constraints: BoxConstraints(
-        maxWidth: (MediaQuery.sizeOf(context).width * 0.75).clamp(0, 340),
+  Widget build(BuildContext context) {
+    final text = SelectableText(
+      m.text,
+      style: TextStyle(
+        height: 1.4,
+        color: m.isUser ? Colors.white : AppColors.textPrimary,
       ),
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: m.isUser
-            ? AppColors.primary
-            : m.isError
-            ? AppColors.criticalBg
-            : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(16),
-        border: m.isUser ? null : Border.all(color: AppColors.border),
+    );
+    if (!m.isUser) {
+      return _AdvisorRow(
+        color: m.isError ? AppColors.criticalBg : AppColors.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (m.isOffline)
+              const Text(
+                'Basic tip',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            text,
+          ],
+        ),
+      );
+    }
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(top: 5, bottom: 5, left: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: const BorderRadius.all(Radius.circular(18))
+              .copyWith(bottomRight: const Radius.circular(4)),
+        ),
+        child: text,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (m.isOffline)
-            const Text('Basic tip', style: TextStyle(fontSize: 11.5)),
-          SelectableText(
-            m.text,
-            style: TextStyle(
-              height: 1.4,
-              color: m.isUser ? Colors.white : AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+    );
+  }
 }

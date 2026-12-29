@@ -264,7 +264,7 @@ void main() {
       expect(a.messages.last.isOffline, isTrue);
       expect(a.messages.last.text, contains('110–120 g seekor'));
       expect(offlineTip('How much feed?'), contains('per hen'));
-      for (final q in advisorQuestions) {
+      for (final AdvisorTopic(question: q) in AdvisorTopic.values) {
         expect(offlineTip(q), isNot(contains('Gemini')), reason: q);
       }
       expect(

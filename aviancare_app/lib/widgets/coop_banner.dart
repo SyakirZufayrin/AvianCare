@@ -107,27 +107,7 @@ class _Farm extends CustomPainter {
     box(91, 107, 17, 27, night);
     oval(100, 94, 10, 10, 0xff4846be);
     oval(127, 171, 283, 91, night);
-    for (final x in [62.0, 74.0]) {
-      box(x, 137, 3, 10, gold);
-      box(x - 5, 145, 8, 2, gold);
-    }
-    oval(87, 117, 13, 23, cream);
-    oval(68, 125, 46, 32, cream);
-    oval(51, 115, 22, 31, cream);
-    oval(46, 99, 7, 10, red);
-    oval(52, 98, 7, 13, red);
-    oval(58, 101, 7, 8, red);
-    oval(47, 117, 7, 9, red);
-    c.drawPath(
-      Path()
-        ..moveTo(41, 106)
-        ..lineTo(32, 112)
-        ..lineTo(41, 114)
-        ..close(),
-      ink(gold),
-    );
-    oval(48, 109, 4, 4, night);
-    oval(71, 124, 24, 15, 0xffffcf86);
+    _paintHen(c);
     for (final x in [10.0, 105.0, 120.0, 133.0]) {
       oval(x, 140 + x % 7, 7, 3, 0xff7772d7);
     }
@@ -135,4 +115,70 @@ class _Farm extends CustomPainter {
 
   @override
   bool shouldRepaint(_Farm oldDelegate) => false;
+}
+
+/// The hen of the banner, standing at (68, 147) and facing left.
+void _paintHen(Canvas c) {
+  Paint ink(int x) => Paint()..color = Color(x);
+  void oval(double x, double y, double w, double h, int color) => c.drawOval(
+    Rect.fromCenter(center: Offset(x, y), width: w, height: h),
+    ink(color),
+  );
+  void box(double x, double y, double w, double h, int color) => c.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromLTWH(x, y, w, h),
+      const Radius.circular(2),
+    ),
+    ink(color),
+  );
+  const gold = 0xffffca68,
+      cream = 0xfffff4dc,
+      red = 0xffff7161,
+      night = 0xff222453;
+  for (final x in [62.0, 74.0]) {
+    box(x, 137, 3, 10, gold);
+    box(x - 5, 145, 8, 2, gold);
+  }
+  oval(87, 117, 13, 23, cream);
+  oval(68, 125, 46, 32, cream);
+  oval(51, 115, 22, 31, cream);
+  oval(46, 99, 7, 10, red);
+  oval(52, 98, 7, 13, red);
+  oval(58, 101, 7, 8, red);
+  oval(47, 117, 7, 9, red);
+  c.drawPath(
+    Path()
+      ..moveTo(41, 106)
+      ..lineTo(32, 112)
+      ..lineTo(41, 114)
+      ..close(),
+    ink(gold),
+  );
+  oval(48, 109, 4, 4, night);
+  oval(71, 124, 24, 15, 0xffffcf86);
+}
+
+/// The hen's head in a round badge, as the face of the advisor.
+class HenAvatar extends StatelessWidget {
+  const HenAvatar({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipOval(
+    child: CustomPaint(size: Size.square(size), painter: const _HenFace()),
+  );
+}
+
+class _HenFace extends CustomPainter {
+  const _HenFace();
+  @override
+  void paint(Canvas c, Size size) {
+    c.drawPaint(Paint()..color = const Color(0xff8580ed));
+    c.scale(size.width / 54);
+    c.translate(-28, -86);
+    _paintHen(c);
+  }
+
+  @override
+  bool shouldRepaint(_HenFace oldDelegate) => false;
 }

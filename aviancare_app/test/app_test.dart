@@ -227,7 +227,7 @@ void main() {
       t.view.physicalSize = size;
       await settle(t);
       await tap(t, find.byTooltip('AI Advisor'));
-      await tap(t, find.text(advisorQuestions.first));
+      await tap(t, find.text(AdvisorTopic.feed.question));
       expect(find.textContaining('110–120 g'), findsOneWidget);
       t.view.viewInsets = FakeViewPadding(bottom: size.height * .5);
       await settle(t);
@@ -295,7 +295,7 @@ void main() {
     expect(find.text('Tray cleaned'), findsOneWidget);
 
     await tap(t, find.byTooltip('AI Advisor'));
-    await t.drag(find.text(advisorQuestions.first), const Offset(0, -300));
+    await t.drag(find.text(AdvisorTopic.feed.question), const Offset(0, -300));
     await settle(t);
     await tap(t, find.text('How do I spot a sick hen?'));
     expect(find.textContaining('lethargy'), findsOneWidget);
