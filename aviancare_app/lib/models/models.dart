@@ -270,6 +270,9 @@ class ChatMessage {
 
   /// True when the answer came from the built-in tips, not from Gemini.
   final bool isOffline;
+
+  /// Why Gemini could not answer, when a tip was given in its place.
+  final String? reason;
   final DateTime time;
 
   const ChatMessage({
@@ -278,6 +281,7 @@ class ChatMessage {
     required this.time,
     this.isError = false,
     this.isOffline = false,
+    this.reason,
   });
 
   Map<String, dynamic> toJson() => {
@@ -285,6 +289,7 @@ class ChatMessage {
     'isUser': isUser,
     'isError': isError,
     'isOffline': isOffline,
+    if (reason != null) 'reason': reason,
     'time': time.millisecondsSinceEpoch,
   };
 
@@ -293,6 +298,7 @@ class ChatMessage {
     isUser: j['isUser'] as bool,
     isError: j['isError'] as bool? ?? false,
     isOffline: j['isOffline'] as bool? ?? false,
+    reason: j['reason'] as String?,
     time: _time(j['time']),
   );
 }

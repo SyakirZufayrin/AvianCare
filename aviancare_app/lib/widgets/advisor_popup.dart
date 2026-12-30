@@ -593,6 +593,11 @@ class _Bubble extends StatelessWidget {
                   color: AppColors.primary,
                 ),
               ),
+            if (m.reason case final reason?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(tr(reason), style: const TextStyle(fontSize: 12)),
+              ),
             text,
           ],
         ),

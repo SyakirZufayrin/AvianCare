@@ -94,10 +94,17 @@ class GeminiService {
   }
 }
 
-/// Built-in tips, used when no Gemini key has been set.
-String offlineTip(String question) {
+/// A built-in tip, used when no Gemini key has been set.
+String offlineTip(String question) =>
+    basicTip(question) ??
+    (_inMalay(question)
+        ? 'Saya boleh beri tip asas tentang makanan, air, telur, haba, kebersihan dan penyakit. Tambah kunci API Gemini di Profil untuk jawapan penuh berdasarkan reban anda.'
+        : 'I can offer basic tips on feed, water, eggs, heat, hygiene and illness. Add a Gemini API key in Profile for full answers based on your coop.');
+
+/// Whether to answer in Malay: the language of the question or, if that is
+/// unclear, of the app.
+bool _inMalay(String question) {
   final q = question.toLowerCase();
-  bool has(List<String> words) => words.any(q.contains);
   bool written(String words) => RegExp('\\b($words)\\b').hasMatch(q);
   final inMalay = written(
     'apa|macam|mana|berapa|kenapa|mengapa|bagaimana|bila|boleh|nak|saya|ayam|reban|telur|makan|makanan|minum|sakit|panas|suhu|bau|bersih|cuci|dedak|penyakit',
@@ -105,8 +112,14 @@ String offlineTip(String question) {
   final inEnglish = written(
     'what|how|why|when|the|is|are|my|do|does|should|can|hens?|eggs?|water|feed|sick|hot|clean',
   );
-  // Answer in the language of the question; if unclear, in that of the app.
-  final malay = inMalay || (language.value == AppLanguage.malay && !inEnglish);
+  return inMalay || (language.value == AppLanguage.malay && !inEnglish);
+}
+
+/// The built-in tip about [question], or null when it is about something else.
+String? basicTip(String question) {
+  final q = question.toLowerCase();
+  bool has(List<String> words) => words.any(q.contains);
+  final malay = _inMalay(question);
   String tip(String english, String bahasa) => malay ? bahasa : english;
   if (has(['sick', 'disease', 'health', 'sakit', 'penyakit', 'lemah'])) {
     return tip(
@@ -144,8 +157,5 @@ String offlineTip(String question) {
       'Beri makanan ayam penelur yang seimbang (protein 16–18%), kira-kira 110–120 g seekor sehari, serta sumber kalsium berasingan untuk kulit telur yang kuat.',
     );
   }
-  return tip(
-    'I can offer basic tips on feed, water, eggs, heat, hygiene and illness. Add a Gemini API key in Profile for full answers based on your coop.',
-    'Saya boleh beri tip asas tentang makanan, air, telur, haba, kebersihan dan penyakit. Tambah kunci API Gemini di Profil untuk jawapan penuh berdasarkan reban anda.',
-  );
+  return null;
 }

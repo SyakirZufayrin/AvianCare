@@ -66,7 +66,8 @@ class AdvisorController extends ChangeNotifier {
 
     String text;
     var isError = false;
-    final offline = !hasKey;
+    String? reason;
+    var offline = !hasKey;
     if (offline) {
       text = offlineTip(q);
     } else {
@@ -77,8 +78,12 @@ class AdvisorController extends ChangeNotifier {
           coopContext: coopContext,
         );
       } on AdvisorException catch (e) {
-        text = e.message;
-        isError = true;
+        // A tip is more use than an error, if there is one for the question.
+        final tip = basicTip(q);
+        offline = tip != null;
+        isError = tip == null;
+        text = tip ?? e.message;
+        if (offline) reason = e.message;
       }
     }
     if (_disposed || chat != _chat) return;
@@ -89,6 +94,7 @@ class AdvisorController extends ChangeNotifier {
         isUser: false,
         isError: isError,
         isOffline: offline,
+        reason: reason,
         time: DateTime.now(),
       ),
     );
