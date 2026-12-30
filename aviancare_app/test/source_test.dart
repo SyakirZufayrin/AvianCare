@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:aviancare/logic/coop_rules.dart';
 import 'package:aviancare/models/models.dart';
 import 'package:aviancare/services/coop_source.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,6 +130,11 @@ void main() {
     }
     expect(r!.water, greaterThan(75));
     expect(r!.pumpOn, isFalse);
+    sim.setScenario(DemoScenario.poorHygiene);
+    expect(r!.temperature, lessThan(CoopRules.fanOnAbove));
+    expect(r!.fanOn, isTrue, reason: 'ammonia is high');
+    sim.coopCleaned();
+    expect(r!.fanOn, isFalse);
     sim.setScenario(DemoScenario.noAmmoniaSensor);
     expect(r!.ammonia, isNull);
     sim.setScenario(DemoScenario.deviceOffline);

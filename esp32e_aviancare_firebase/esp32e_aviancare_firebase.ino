@@ -58,6 +58,10 @@ const float WATER_EMPTY_CM = 20.0; // Distance from sensor when tank is empty
 const float WATER_FULL_CM = 4.0;   // Distance from sensor when tank is full
 
 const float TEMP_FAN_ON_C = 30.0; // SRS threshold: activate cooling fan > 30°C
+// The fan also clears the air when ammonia is high. It keeps running until the
+// reading is below the OFF value, so it does not switch on and off at the limit.
+const float AMMONIA_FAN_ON_PPM = 15.0;
+const float AMMONIA_FAN_OFF_PPM = 14.0;
 const float WATER_REFILL_PCT = 25.0; // Auto-refill pump ON when water <= 25%
 const float WATER_STOP_PCT = 80.0;   // Auto-refill pump OFF when water >= 80%
 
@@ -78,6 +82,8 @@ DHT dht(DHTPIN, DHTTYPE);
 unsigned long lastSendMs = 0;
 bool pumpState = false;
 bool fanState = false;
+bool heatHigh = false;
+bool ammoniaHigh = false;
 bool refillWanted = false;
 bool pumpLocked = false;
 unsigned long pumpRunMs = 0;
@@ -247,6 +253,22 @@ void updatePump(bool waterOk, float waterPct) {
   setRelay(RELAY_PUMP_PIN, pumpState);
 }
 
+// Runs the fan while the coop is too hot or ammonia is high. A failed sensor
+// keeps its last decision, so the fan does not stop on one bad reading.
+void updateFan(bool tempOk, float temp, bool ammoniaOk, float ammoniaPpm) {
+  if (tempOk)
+    heatHigh = temp > TEMP_FAN_ON_C;
+  if (ammoniaOk) {
+    if (ammoniaPpm >= AMMONIA_FAN_ON_PPM) {
+      ammoniaHigh = true;
+    } else if (ammoniaPpm < AMMONIA_FAN_OFF_PPM) {
+      ammoniaHigh = false;
+    }
+  }
+  fanState = heatHigh || ammoniaHigh;
+  setRelay(RELAY_FAN_PIN, fanState);
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1000);
@@ -294,11 +316,7 @@ void loop() {
   }
 
   // 4. Automatic Actuators (Safe on USB 5V: Relay clicks & LED indicates state)
-  if (tempOk) {
-    fanState = (temp > TEMP_FAN_ON_C);
-    setRelay(RELAY_FAN_PIN, fanState);
-  }
-
+  updateFan(tempOk, temp, ammoniaOk, ammoniaPpm);
   updatePump(waterOk, waterPct);
 
   // 5. Serial Debug

@@ -191,7 +191,8 @@ class HistorySample {
 class ActuatorEvent {
   final bool isFan;
   final bool on;
-  final double? value; // °C for the fan, % water for the pump
+  final double? value; // °C or ppm for the fan, % water for the pump
+  final bool byAmmonia; // the fan started for ammonia, so value is ppm
   final DateTime time;
 
   const ActuatorEvent({
@@ -199,12 +200,14 @@ class ActuatorEvent {
     required this.on,
     required this.value,
     required this.time,
+    this.byAmmonia = false,
   });
 
   Map<String, dynamic> toJson() => {
     'isFan': isFan,
     'on': on,
     'value': value,
+    'byAmmonia': byAmmonia,
     'time': time.millisecondsSinceEpoch,
   };
 
@@ -212,6 +215,7 @@ class ActuatorEvent {
     isFan: j['isFan'] as bool,
     on: j['on'] as bool,
     value: (j['value'] as num?)?.toDouble(),
+    byAmmonia: j['byAmmonia'] == true,
     time: _time(j['time']),
   );
 }

@@ -33,7 +33,7 @@ abstract class CoopSource {
 enum DemoScenario {
   normal('Normal day', 'All readings in the safe range'),
   hotWeather('Hot weather', '33.6°C, fan turns on'),
-  poorHygiene('Poor hygiene', 'Ammonia rises to 27 ppm'),
+  poorHygiene('Poor hygiene', 'Ammonia at 27 ppm, fan turns on'),
   lowResources('Low feed and water', 'Pump refills the tank'),
   noAmmoniaSensor('No ammonia sensor', 'MQ-137 not installed yet'),
   deviceOffline('Device offline', 'ESP32 stops sending readings');
@@ -60,7 +60,7 @@ class SimulatedCoopSource extends CoopSource {
 
   double _temp = 28.4, _hum = 66, _nh3 = 8.5, _feed = 78, _water = 84;
   double _tempBase = 28.4, _humBase = 66, _nh3Base = 8.5;
-  bool _fan = false, _pump = false;
+  bool _fan = false, _pump = false, _ammoniaHigh = false;
 
   void setScenario(DemoScenario s) {
     _scenario = s;
@@ -104,7 +104,13 @@ class SimulatedCoopSource extends CoopSource {
       onUpdate?.call(const DeviceUpdate(DeviceStatus.offline));
       return;
     }
-    _fan = _temp > CoopRules.fanOnAbove;
+    if (_scenario == DemoScenario.noAmmoniaSensor ||
+        _nh3 < CoopRules.ammoniaFanOffBelow) {
+      _ammoniaHigh = false;
+    } else if (_nh3 >= CoopRules.ammoniaWarning) {
+      _ammoniaHigh = true;
+    }
+    _fan = _temp > CoopRules.fanOnAbove || _ammoniaHigh;
     if (_water <= CoopRules.pumpOnAt) _pump = true;
     if (_water >= CoopRules.pumpOffAt) _pump = false;
     onUpdate?.call(

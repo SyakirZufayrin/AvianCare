@@ -141,8 +141,8 @@ String? basicTip(String question) {
   }
   if (has(['heat', 'hot', 'temp', 'cool', 'panas', 'suhu'])) {
     return tip(
-      'Above 30°C hens begin to suffer heat stress. Provide shade, airflow and cool water, and avoid feeding in the hottest hours. The coop fan starts above 30°C.',
-      'Melebihi 30°C, ayam mula mengalami tekanan haba. Sediakan teduhan, aliran udara dan air sejuk, dan elakkan memberi makan pada waktu paling panas. Kipas reban hidup melebihi 30°C.',
+      'Above 30°C hens begin to suffer heat stress. Provide shade, airflow and cool water, and avoid feeding in the hottest hours. The coop fan starts above 30°C or when ammonia reaches 15 ppm.',
+      'Melebihi 30°C, ayam mula mengalami tekanan haba. Sediakan teduhan, aliran udara dan air sejuk, dan elakkan memberi makan pada waktu paling panas. Kipas reban hidup apabila suhu melebihi 30°C atau ammonia mencecah 15 ppm.',
     );
   }
   if (has(['water', 'drink', 'air', 'minum'])) {

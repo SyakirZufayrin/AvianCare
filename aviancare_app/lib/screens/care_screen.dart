@@ -98,7 +98,8 @@ class CareScreen extends StatelessWidget {
             ? AppColors.warmGradient
             : AppColors.heroGradient,
         note:
-            'The fan starts above ${CoopRules.fanOnAbove.toStringAsFixed(0)}°C',
+            'The fan starts above ${CoopRules.fanOnAbove.toStringAsFixed(0)}°C '
+            'or at ${CoopRules.ammoniaWarning.toStringAsFixed(0)} ppm ammonia',
       ),
       const SizedBox(height: 14),
       Row(
@@ -107,7 +108,7 @@ class CareScreen extends StatelessWidget {
             Icons.wind_power_rounded,
             AppColors.primary,
             'Cooling fan',
-            'Cools the coop',
+            'Cools and airs the coop',
             r?.fanOn,
           ),
           const SizedBox(width: 10),
@@ -171,6 +172,8 @@ class CareScreen extends StatelessWidget {
         tr('${e.isFan ? 'Fan' : 'Pump'} turned ${e.on ? 'on' : 'off'}'),
         e.value == null
             ? formatDateTime(e.time)
+            : e.byAmmonia
+            ? tr('Ammonia ${e.value!.toStringAsFixed(1)} ppm')
             : e.isFan
             ? tr('At ${e.value!.toStringAsFixed(1)}°C')
             : tr('Water at ${e.value!.round()}%'),

@@ -106,6 +106,19 @@ void main() {
       clock = DateTime(2026);
     });
 
+    test('records the ammonia level when it started the fan', () {
+      final c = open();
+      source.live(const CoopReading(temperature: 28, ammonia: 27, fanOn: true));
+      expect(c.events.single.byAmmonia, isTrue);
+      expect(c.events.single.value, 27);
+      final saved = ActuatorEvent.fromJson(c.events.single.toJson());
+      expect(saved.byAmmonia, isTrue);
+      source.live(const CoopReading(temperature: 28, ammonia: 9));
+      expect(c.events.first.on, isFalse);
+      expect(c.events.first.byAmmonia, isFalse);
+      c.dispose();
+    });
+
     test('hides readings when offline and records fan switches', () {
       final c = open();
       expect(c.reading, isNull);

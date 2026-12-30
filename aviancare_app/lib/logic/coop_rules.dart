@@ -8,6 +8,7 @@ class CoopRules {
   static const pumpOnAt = 25.0;
   static const pumpOffAt = 80.0;
   static const ammoniaWarning = 15.0;
+  static const ammoniaFanOffBelow = 14.0;
   static const ammoniaCritical = 25.0;
   static const resourceLow = 25.0;
   static const resourceCritical = 15.0;
@@ -147,10 +148,12 @@ class AlertEngine {
         'ammonia',
         AlertType.highAmmonia,
         CoopRules.ammonia(a),
-        a < CoopRules.ammoniaWarning - 1,
+        a < CoopRules.ammoniaFanOffBelow,
         'High ammonia',
         'Ammonia is at ${a.toStringAsFixed(1)} ppm (safe below ${CoopRules.ammoniaWarning.toStringAsFixed(0)} ppm).',
-        'Clean the droppings tray and improve ventilation.',
+        r.fanOn
+            ? 'The fan is running to clear the air. Clean the droppings tray.'
+            : 'Clean the droppings tray and improve ventilation. The fan is not running.',
       );
     }
     final f = r.feed;

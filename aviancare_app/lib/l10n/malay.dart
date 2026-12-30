@@ -166,7 +166,7 @@ const malay = {
   'Hot weather': 'Cuaca panas',
   '33.6°C, fan turns on': '33.6°C, kipas hidup',
   'Poor hygiene': 'Reban kotor',
-  'Ammonia rises to 27 ppm': 'Ammonia naik ke 27 ppm',
+  'Ammonia at 27 ppm, fan turns on': 'Ammonia 27 ppm, kipas hidup',
   'Low feed and water': 'Makanan dan air kurang',
   'Pump refills the tank': 'Pam mengisi tangki',
   'No ammonia sensor': 'Tiada sensor ammonia',
@@ -195,9 +195,10 @@ const malay = {
   // Care
   'Cooling': 'Penyejukan',
   'Coop temperature': 'Suhu reban',
-  'The fan starts above {n}°C': 'Kipas hidup apabila melebihi {n}°C',
+  'The fan starts above {n}°C or at {n} ppm ammonia':
+      'Kipas hidup melebihi {n}°C atau pada ammonia {n} ppm',
   'Cooling fan': 'Kipas',
-  'Cools the coop': 'Sejukkan reban',
+  'Cools and airs the coop': 'Sejukkan dan segarkan reban',
   'Water pump': 'Pam air',
   'Refills the tank': 'Mengisi tangki',
   'ON': 'HIDUP',
@@ -259,8 +260,10 @@ const malay = {
   'High ammonia': 'Ammonia tinggi',
   'Ammonia is at {n} ppm (safe below {n} ppm).':
       'Ammonia {n} ppm (selamat bawah {n} ppm).',
-  'Clean the droppings tray and improve ventilation.':
-      'Cuci dulang najis dan tambah pengudaraan.',
+  'The fan is running to clear the air. Clean the droppings tray.':
+      'Kipas sedang berjalan untuk mengeluarkan bau. Cuci dulang najis.',
+  'Clean the droppings tray and improve ventilation. The fan is not running.':
+      'Cuci dulang najis dan tambah pengudaraan. Kipas tidak berjalan.',
   'Low feed': 'Makanan kurang',
   'Feed is down to {n}%.': 'Makanan tinggal {n}%.',
   'Refill the feed container.': 'Isi semula bekas makanan.',

@@ -272,15 +272,37 @@ class CoopController extends ChangeNotifier {
   }
 
   void _trackActuators(CoopReading r, DateTime now) {
-    void track(bool isFan, bool? was, bool on, double? value) {
+    void track(
+      bool isFan,
+      bool? was,
+      bool on,
+      double? value, {
+      bool byAmmonia = false,
+    }) {
       if ((was ?? false) == on) return;
       _prepend(
         _events,
-        ActuatorEvent(isFan: isFan, on: on, value: value, time: now),
+        ActuatorEvent(
+          isFan: isFan,
+          on: on,
+          value: value,
+          byAmmonia: byAmmonia,
+          time: now,
+        ),
       );
     }
 
-    track(true, _fanWasOn, r.fanOn, r.temperature);
+    final byAmmonia =
+        r.fanOn &&
+        CoopRules.temperature(r.temperature) == StatusLevel.normal &&
+        CoopRules.ammonia(r.ammonia) != StatusLevel.normal;
+    track(
+      true,
+      _fanWasOn,
+      r.fanOn,
+      byAmmonia ? r.ammonia : r.temperature,
+      byAmmonia: byAmmonia,
+    );
     track(false, _pumpWasOn, r.pumpOn, r.water);
     _fanWasOn = r.fanOn;
     _pumpWasOn = r.pumpOn;
