@@ -46,6 +46,12 @@ abstract class AuthService {
   Future<void> saveProfile(UserProfile p) =>
       prefs.setString('profile.${p.id}', jsonEncode(p.toJson()));
 
+  /// True while the newest profile is only on this phone, not in Firebase.
+  bool isUnsynced(String id) => false;
+
+  /// Sends a waiting profile to the server, or returns the newer one from it.
+  Future<UserProfile?> syncProfile(UserProfile p) async => null;
+
   UserProfile? loadProfile(String id) {
     final raw = prefs.getString('profile.$id');
     return raw == null
@@ -200,8 +206,15 @@ class LocalAuthService extends AuthService {
 
 /// Firebase Authentication (email/password) over its REST API.
 class FirebaseAuthService extends AuthService {
-  FirebaseAuthService(super.prefs, this.apiKey, {http.Client? client})
-    : _client = client ?? http.Client();
+  FirebaseAuthService(
+    super.prefs,
+    this.apiKey, {
+    this.databaseUrl,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
+
+  /// Address of the Realtime Database that keeps the profiles.
+  final String Function()? databaseUrl;
 
   final String apiKey;
   final http.Client _client;
@@ -213,6 +226,80 @@ class FirebaseAuthService extends AuthService {
 
   @override
   bool get resetsByEmail => true;
+
+  static String _waiting(String id) => 'profile.unsynced.$id';
+
+  @override
+  bool isUnsynced(String id) => prefs.getBool(_waiting(id)) ?? false;
+
+  /// Each user has their own place, so the database rules can keep it private.
+  Future<Uri> _profileUri(String id) async {
+    final base = databaseUrl?.call().trim().replaceAll(RegExp(r'/+$'), '');
+    final token = await idToken();
+    if (base == null || base.isEmpty || token == null) {
+      throw const AuthException('No database to keep the profile in.');
+    }
+    return Uri.parse('$base/users/$id/profile.json')
+        .replace(queryParameters: {'auth': token});
+  }
+
+  static Object? _body(http.Response res) => res.statusCode == 200
+      ? jsonDecode(res.body)
+      : throw const AuthException('The profile could not be synchronised.');
+
+  /// Saved on the phone first, so nothing is lost without internet.
+  @override
+  Future<void> saveProfile(UserProfile p) async {
+    await super.saveProfile(p);
+    await prefs.setBool(_waiting(p.id), true);
+    await _push(p);
+  }
+
+  Future<void> _push(UserProfile p) async {
+    try {
+      final sent = jsonEncode(p.toJson());
+      final uri = await _profileUri(p.id);
+      _body(await _client.put(uri, body: sent).timeout(_timeout));
+      // A newer change made meanwhile still has to be sent.
+      if (prefs.getString('profile.${p.id}') == sent) {
+        await prefs.remove(_waiting(p.id));
+      }
+    } catch (_) {
+      // Stays marked as waiting and is sent by the next sync.
+    }
+  }
+
+  /// The profile in Firebase, or null when there is none yet.
+  Future<UserProfile?> _pull(String id) async {
+    final json = _body(
+      await _client.get(await _profileUri(id)).timeout(_timeout),
+    );
+    return json == null
+        ? null
+        : UserProfile.fromJson({...json as Map<String, dynamic>, 'id': id});
+  }
+
+  @override
+  Future<UserProfile?> syncProfile(UserProfile p) async {
+    if (isUnsynced(p.id)) {
+      await _push(p);
+      return null;
+    }
+    final before = prefs.getString('profile.${p.id}');
+    try {
+      final remote = await _pull(p.id);
+      if (remote == null) {
+        await saveProfile(p);
+        return null;
+      }
+      // Do not undo a change made while waiting for the answer.
+      if (prefs.getString('profile.${p.id}') != before) return null;
+      await super.saveProfile(remote);
+      return remote;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<Map<String, dynamic>> _post(Uri uri, Object body) async {
     final http.Response res;
@@ -302,8 +389,8 @@ class FirebaseAuthService extends AuthService {
           email: email.trim().toLowerCase(),
           fullName: name.isEmpty ? email.split('@').first : name,
         );
-    await saveProfile(profile);
-    return profile;
+    await super.saveProfile(profile);
+    return await syncProfile(profile) ?? profile;
   }
 
   @override
@@ -325,8 +412,8 @@ class FirebaseAuthService extends AuthService {
       email: email.trim().toLowerCase(),
       phone: phone.trim(),
     );
-    await saveProfile(profile);
     await _remember(j, profile.id);
+    await saveProfile(profile);
     return profile;
   }
 

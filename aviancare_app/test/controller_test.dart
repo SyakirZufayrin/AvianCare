@@ -122,6 +122,25 @@ void main() {
       c.dispose();
     });
 
+    test('the last reading is kept, also after a restart', () {
+      var c = open();
+      source.live(fine);
+      final first = clock;
+      clock = clock.add(const Duration(minutes: 5));
+      source.live(const CoopReading(temperature: 29));
+      expect(c.updatedAt('feed'), first);
+      expect(c.updatedAt('temperature'), clock);
+      expect(c.isStale, isFalse);
+      source.onUpdate!(const DeviceUpdate(DeviceStatus.unreachable));
+      expect(c.isStale, isTrue);
+      c.dispose();
+      c = open();
+      expect(c.reading, isNull, reason: 'an old reading is never live');
+      expect(c.shown!.temperature, 29);
+      expect(c.updatedAt('feed'), first);
+      c.dispose();
+    });
+
     test('clearing activity does not invent a switch after a restart', () {
       var c = open();
       source.live(const CoopReading(temperature: 34, fanOn: true));

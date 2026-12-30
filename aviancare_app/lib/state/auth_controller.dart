@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
@@ -15,7 +17,19 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> restore() async => _set(await service.restore());
+  /// Opens with the saved profile at once, then synchronises it.
+  Future<void> restore() async {
+    final saved = await service.restore();
+    _set(saved);
+    if (saved != null) unawaited(_sync(saved));
+  }
+
+  Future<void> _sync(UserProfile saved) async {
+    final newer = await service.syncProfile(saved);
+    if (newer != null && identical(_user, saved)) _set(newer);
+  }
+
+  bool get isUnsynced => service.isUnsynced(_user!.id);
 
   Future<void> signIn(String email, String password) async =>
       _set(await service.signIn(email, password));

@@ -11,7 +11,11 @@ import 'settings_store.dart';
 AuthService createAuth(SharedPreferences prefs) =>
     AppConfig.firebaseWebApiKey.isEmpty
     ? LocalAuthService(prefs)
-    : FirebaseAuthService(prefs, AppConfig.firebaseWebApiKey);
+    : FirebaseAuthService(
+        prefs,
+        AppConfig.firebaseWebApiKey,
+        databaseUrl: () => SettingsStore(prefs).databaseUrl,
+      );
 
 CoopSource createCoopSource(
   SourceMode mode,

@@ -252,7 +252,12 @@ class _EditProfileState extends State<_EditProfile> {
             ),
           );
           if (!context.mounted) return;
-          showMessage(context, 'Profile updated.');
+          showMessage(
+            context,
+            widget.auth.isUnsynced
+                ? 'Saved on this phone. It will be sent to Firebase when you are online.'
+                : 'Profile updated.',
+          );
           Navigator.pop(context);
         },
         fields: (submit) => [

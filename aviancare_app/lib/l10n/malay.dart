@@ -140,6 +140,12 @@ const malay = {
   'Device offline': 'Peranti luar talian',
   'Device offline · last seen {s}': 'Peranti luar talian · kali terakhir {s}',
   'No connection': 'Tiada sambungan',
+  'Last updated: {s}': 'Kemas kini terakhir: {s}',
+  'Not live. Showing the last reading: {s}':
+      'Bukan bacaan semasa. Bacaan terakhir: {s}',
+  'Updated {s}': 'Dikemas kini {s}',
+  'Last reading': 'Bacaan terakhir',
+  'Saved on this phone. It will be sent to Firebase when you are online.': 'Disimpan pada telefon ini. Ia akan dihantar ke Firebase apabila ada internet.',
   'Demo': 'Demo',
   'ESP32 (Firebase)': 'ESP32 (Firebase)',
   'Simulated readings that behave like the real coop. Demo history is kept apart from real history.': 'Bacaan simulasi yang meniru reban sebenar. Sejarah demo disimpan berasingan daripada sejarah sebenar.',

@@ -50,6 +50,15 @@ String formatDateTime(DateTime t) {
   return '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}:${two(t.minute)}';
 }
 
+/// The time to the second, with the date unless it is today.
+String formatClock(DateTime t) {
+  final now = DateTime.now();
+  final today = t.year == now.year && t.month == now.month && t.day == now.day;
+  final seconds = ':${t.second.toString().padLeft(2, '0')}';
+  final full = formatDateTime(t);
+  return '${today ? full.split(' ').last : full}$seconds';
+}
+
 class PasswordField extends StatefulWidget {
   const PasswordField({
     super.key,

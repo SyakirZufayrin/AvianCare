@@ -112,6 +112,34 @@ class CoopReading {
       uptimeSec: (j['uptimeSec'] as num?)?.toInt() ?? 0,
     );
   }
+
+  /// The sensor values by name, without those that are not reporting.
+  Map<String, double> get values => {
+    'temperature': ?temperature,
+    'humidity': ?humidity,
+    'ammonia': ?ammonia,
+    'feed': ?feed,
+    'water': ?water,
+  };
+
+  Map<String, dynamic> toJson() => {
+    ...values,
+    'fanOn': fanOn,
+    'pumpOn': pumpOn,
+  };
+
+  factory CoopReading.fromJson(Map<String, dynamic> j) {
+    double? value(String key) => (j[key] as num?)?.toDouble();
+    return CoopReading(
+      temperature: value('temperature'),
+      humidity: value('humidity'),
+      ammonia: value('ammonia'),
+      feed: value('feed'),
+      water: value('water'),
+      fanOn: j['fanOn'] == true,
+      pumpOn: j['pumpOn'] == true,
+    );
+  }
 }
 
 class HistorySample {

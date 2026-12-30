@@ -27,8 +27,8 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = coop.reading;
-    final (hygiene, hygieneLevel) = hygieneDisplay(coop.hygiene);
+    final r = coop.shown;
+    final (hygiene, hygieneLevel) = hygieneDisplay(coop.shownHygiene);
     return RefreshIndicator(
       onRefresh: coop.refresh,
       child: ListView(
@@ -361,6 +361,33 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
+/// When the readings on screen were received, and whether they are old.
+class UpdatedLine extends StatelessWidget {
+  const UpdatedLine({super.key, required this.coop});
+  final CoopController coop;
+
+  @override
+  Widget build(BuildContext context) {
+    final seen = coop.lastSeen;
+    if (seen == null || coop.shown == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12, right: 10),
+      child: Text(
+        tr(
+          coop.isStale
+              ? 'Not live. Showing the last reading: ${formatClock(seen)}'
+              : 'Last updated: ${formatClock(seen)}',
+        ),
+        style: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 13,
+          fontWeight: coop.isStale ? FontWeight.w700 : FontWeight.w400,
+        ),
+      ),
+    );
+  }
+}
+
 /// Connection state with shortcuts to change the source.
 class SourceRow extends StatelessWidget {
   const SourceRow({super.key, required this.coop});
@@ -425,6 +452,7 @@ class SourceRow extends StatelessWidget {
                   ),
               ],
             ),
+            UpdatedLine(coop: coop),
             if (problem != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12, right: 10),

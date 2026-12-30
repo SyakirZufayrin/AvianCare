@@ -18,7 +18,7 @@ class MonitoringScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = coop.reading;
+    final r = coop.shown;
     return RefreshIndicator(
       onRefresh: coop.refresh,
       child: ListView(
@@ -35,6 +35,7 @@ class MonitoringScreen extends StatelessWidget {
                 AppColors.primary,
                 'Temperature',
                 (24, 30),
+                'temperature',
                 r?.temperature,
                 50,
                 '°C',
@@ -46,6 +47,7 @@ class MonitoringScreen extends StatelessWidget {
                 AppColors.info,
                 'Humidity',
                 (50, 75),
+                'humidity',
                 r?.humidity,
                 100,
                 '%',
@@ -59,6 +61,7 @@ class MonitoringScreen extends StatelessWidget {
             AppColors.normal,
             'Ammonia (NH₃)',
             'MQ-137 · safe below 15 ppm',
+            'ammonia',
             r?.ammonia,
             35,
             'ppm',
@@ -70,6 +73,7 @@ class MonitoringScreen extends StatelessWidget {
             AppColors.accentDark,
             'Feed level',
             'Ultrasonic · alert at 25%',
+            'feed',
             r?.feed,
             100,
             '%',
@@ -81,6 +85,7 @@ class MonitoringScreen extends StatelessWidget {
             AppColors.info,
             'Water level',
             'Ultrasonic · alert at 25%',
+            'water',
             r?.water,
             100,
             '%',
@@ -113,13 +118,32 @@ class MonitoringScreen extends StatelessWidget {
           level: StatusLevel.warning,
           compact: true,
         )
+      : coop.isStale
+      ? const StatusBadge(
+          label: 'Last reading',
+          level: StatusLevel.warning,
+          compact: true,
+        )
       : StatusBadge(label: levelLabel(level), level: level, compact: true);
+
+  /// When this sensor last sent a value.
+  Widget _updated(String sensor) {
+    final t = coop.updatedAt(sensor);
+    return t == null
+        ? const SizedBox.shrink()
+        : Text(
+            tr('Updated ${formatClock(t)}'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12.5),
+          );
+  }
 
   Widget _gauge(
     IconData icon,
     Color color,
     String name,
     (double, double) best,
+    String sensor,
     double? value,
     double max,
     String unit,
@@ -161,6 +185,7 @@ class MonitoringScreen extends StatelessWidget {
               tr('Best: ${best.$1.round()}–${best.$2.round()}$unit'),
               style: const TextStyle(fontSize: 12.5),
             ),
+            _updated(sensor),
           ],
         ),
       ),
@@ -172,6 +197,7 @@ class MonitoringScreen extends StatelessWidget {
     Color color,
     String name,
     String detail,
+    String sensor,
     double? value,
     double max,
     String unit,
@@ -201,6 +227,7 @@ class MonitoringScreen extends StatelessWidget {
                         ),
                       ),
                       Text(tr(detail), style: const TextStyle(fontSize: 12.5)),
+                      _updated(sensor),
                     ],
                   ),
                 ),

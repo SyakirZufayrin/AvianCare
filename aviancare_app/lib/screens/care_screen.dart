@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../state/coop_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import 'dashboard_screen.dart';
 import '../widgets/meters.dart';
 import '../widgets/status_widgets.dart';
 
@@ -82,8 +83,9 @@ class CareScreen extends StatelessWidget {
   );
 
   List<Widget> _cooling(BuildContext context) {
-    final r = coop.reading;
+    final r = coop.shown;
     return [
+      if (coop.isStale) UpdatedLine(coop: coop),
       _hero(
         label: 'Coop temperature',
         value: r?.temperature,
@@ -91,7 +93,7 @@ class CareScreen extends StatelessWidget {
         icon: r?.fanOn == true
             ? Icons.cyclone_rounded
             : Icons.wind_power_rounded,
-        spinning: r?.fanOn == true,
+        spinning: r?.fanOn == true && !coop.isStale,
         colors: r?.fanOn == true
             ? AppColors.warmGradient
             : AppColors.heroGradient,
@@ -177,16 +179,17 @@ class CareScreen extends StatelessWidget {
   ];
 
   List<Widget> _hygiene(BuildContext context) {
-    final r = coop.reading;
-    final (label, level) = hygieneDisplay(coop.hygiene);
+    final r = coop.shown;
+    final (label, level) = hygieneDisplay(coop.shownHygiene);
     final last = coop.lastCleaned;
     return [
+      if (coop.isStale) UpdatedLine(coop: coop),
       _hero(
         label: 'Ammonia · MQ-137',
         value: r?.ammonia,
         unit: 'ppm',
         icon: Icons.air_rounded,
-        colors: switch (coop.hygiene) {
+        colors: switch (coop.shownHygiene) {
           HygieneStatus.moderate => AppColors.warmGradient,
           HygieneStatus.poor => AppColors.dangerGradient,
           _ => AppColors.heroGradient,

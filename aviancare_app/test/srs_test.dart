@@ -149,6 +149,45 @@ void main() {
     await finish(t);
   });
 
+  testWidgets('FR-19: the update time of every reading is shown', (t) async {
+    await start(t);
+    await register(t);
+    await tap(t, find.text('Monitor').last);
+    expect(find.textContaining('Updated '), findsNothing);
+    source.live(first);
+    await settle(t);
+    final time = RegExp(r'^Updated \d\d:\d\d:\d\d$');
+    expect(find.textContaining(time), findsNWidgets(5));
+    expect(find.textContaining('Last updated: '), findsOneWidget);
+    await finish(t);
+  });
+
+  testWidgets('UC003: the last reading stays when the connection is lost', (
+    t,
+  ) async {
+    await start(t);
+    await register(t);
+    source.live(first);
+    source.onUpdate!(const DeviceUpdate(DeviceStatus.unreachable));
+    await settle(t);
+    final notice = find.textContaining('Not live. Showing the last reading');
+    expect(find.text('27.4°C'), findsOneWidget);
+    expect(notice, findsOneWidget);
+    await tap(t, find.text('Monitor').last);
+    for (final v in ['27.4', '61.5', '9.2 ppm', '73%', '58%']) {
+      expect(find.text(v), findsOneWidget, reason: v);
+    }
+    expect(find.text('Last reading'), findsNWidgets(5));
+    expect(notice, findsOneWidget);
+    await tap(t, find.text('Care').last);
+    expect(find.text('27.4 °C'), findsOneWidget);
+    expect(notice, findsOneWidget);
+    source.live(first);
+    await settle(t);
+    expect(notice, findsNothing);
+    await finish(t);
+  });
+
   testWidgets('FR-27, FR-28, FR-33: fan, pump and hygiene status are shown', (
     t,
   ) async {

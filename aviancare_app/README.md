@@ -54,3 +54,22 @@ kritikal. Sambungan yang terputus hanya dimaklumkan selepas 5 minit. Hadnya bera
 
 Dengan ESP32 sebagai sumber data, `lib/services/background_monitor.dart` terus memantau
 selepas app ditutup (Android sahaja) selagi pengguna log masuk dan notifikasi dihidupkan.
+
+## Profil dalam Firebase (FR-11)
+
+Apabila `FIREBASE_WEB_API_KEY` ditetapkan, profil disimpan di `users/<id pengguna>/profile`
+dalam Realtime Database dan dibaca semula semasa log masuk. Tanpa internet, perubahan
+disimpan pada telefon dan dihantar kemudian. Tanpa kunci itu, profil kekal pada telefon.
+
+Tambah bahagian ini di dalam `"rules"` sedia ada supaya setiap pengguna hanya boleh
+mencapai profil sendiri. Peraturan awam di peringkat atas (`".read": true`) akan
+membatalkan perlindungan ini.
+
+```json
+"users": {
+  "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    ".write": "auth != null && auth.uid === $uid"
+  }
+}
+```

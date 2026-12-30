@@ -57,6 +57,17 @@ class CoopController extends ChangeNotifier {
 
   /// The current reading, or null unless the device is live.
   CoopReading? get reading => _status == DeviceStatus.live ? _last : null;
+
+  /// What to display: the current reading, or the last one received while the
+  /// device or the connection is lost. Check [isStale] before calling it live.
+  CoopReading? get shown => _last;
+  bool get isStale => _last != null && reading == null;
+  HygieneStatus get shownHygiene => CoopRules.hygiene(_last?.ammonia);
+
+  Map<String, DateTime> _updated = {};
+
+  /// When a sensor, named as in [CoopReading.values], last sent a value.
+  DateTime? updatedAt(String sensor) => _updated[sensor];
   DateTime? _lastSeen;
   DateTime? get lastSeen => _lastSeen;
 
@@ -154,7 +165,6 @@ class CoopController extends ChangeNotifier {
     _mode = settings.mode;
     _status = DeviceStatus.checking;
     _problem = null;
-    _last = null;
     _load();
     _source = createSource(_mode)
       ..onUpdate = _onUpdate
@@ -190,6 +200,12 @@ class CoopController extends ChangeNotifier {
     _since = time('since') ?? _now();
     _remindedAt = time('remindedAt');
     _lastSeen = time('lastSeen');
+    final last = j['lastReading'] as Map<String, dynamic>?;
+    _last = last == null ? null : CoopReading.fromJson(last);
+    _updated = {
+      for (final e in (j['updated'] as Map<String, dynamic>? ?? {}).entries)
+        e.key: DateTime.fromMillisecondsSinceEpoch(e.value as int),
+    };
     // After a short restart, do not repeat alerts for ongoing problems.
     final seen = _lastSeen;
     final recent =
@@ -215,6 +231,11 @@ class CoopController extends ChangeNotifier {
         'since': _since.millisecondsSinceEpoch,
         'remindedAt': _remindedAt?.millisecondsSinceEpoch,
         'lastSeen': _lastSeen?.millisecondsSinceEpoch,
+        'lastReading': _last,
+        'updated': {
+          for (final e in _updated.entries)
+            e.key: e.value.millisecondsSinceEpoch,
+        },
       }),
     );
   }
@@ -236,6 +257,9 @@ class CoopController extends ChangeNotifier {
       _trackActuators(r, now);
       _last = r;
       _lastSeen = now;
+      for (final sensor in r.values.keys) {
+        _updated[sensor] = now;
+      }
       _sample(r, now);
     }
     // A poll without new data must not count as another failed sensor reading.

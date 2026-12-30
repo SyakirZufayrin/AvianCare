@@ -160,4 +160,90 @@ void main() {
       );
     });
   });
+
+  group('FR-11: profile in Firebase', () {
+    final db = <String, String>{};
+    var online = true;
+    FirebaseAuthService phone(SharedPreferences p) => FirebaseAuthService(
+      p,
+      'key',
+      databaseUrl: () => 'https://db.test/',
+      client: MockClient((req) async {
+        if (req.url.host == 'db.test') {
+          if (!online) throw http.ClientException('offline');
+          if (req.url.queryParameters['auth'] != 'token') {
+            return http.Response('{"error":"Permission denied"}', 401);
+          }
+          if (req.method == 'PUT') db[req.url.path] = req.body;
+          return http.Response(db[req.url.path] ?? 'null', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'localId': 'u1',
+            'idToken': 'token',
+            'refreshToken': 'r',
+            'expiresIn': '3600',
+          }),
+          200,
+        );
+      }),
+    );
+    Map<String, dynamic> stored() =>
+        jsonDecode(db['/users/u1/profile.json']!) as Map<String, dynamic>;
+    setUp(() {
+      db.clear();
+      online = true;
+    });
+
+    test('is sent on every change and read on another phone', () async {
+      final auth = phone(prefs);
+      final user = await auth.register(
+        fullName: 'Aina',
+        email: 'a@b.co',
+        phone: '0123456789',
+        password: 'password1',
+      );
+      expect(stored()['fullName'], 'Aina');
+      await auth.saveProfile(user.copyWith(coopName: 'Reban Aina'));
+      expect(stored()['coopName'], 'Reban Aina');
+      expect(auth.isUnsynced('u1'), isFalse);
+      expect('$db', isNot(contains('password1')));
+
+      SharedPreferences.setMockInitialValues({});
+      final other = phone(await SharedPreferences.getInstance());
+      final there = await other.signIn('a@b.co', 'password1');
+      expect(there.coopName, 'Reban Aina');
+      expect(there.phone, '0123456789');
+    });
+
+    test('a change made offline is kept and sent later', () async {
+      final auth = phone(prefs);
+      final user = await auth.signIn('a@b.co', 'password1');
+      online = false;
+      final changed = user.copyWith(coopName: 'Reban Baru');
+      await auth.saveProfile(changed);
+      expect(auth.isUnsynced('u1'), isTrue);
+      expect(auth.loadProfile('u1')!.coopName, 'Reban Baru');
+      expect(stored()['coopName'], isNot('Reban Baru'));
+      online = true;
+      await auth.syncProfile(changed);
+      expect(stored()['coopName'], 'Reban Baru');
+      expect(auth.isUnsynced('u1'), isFalse);
+    });
+
+    test('signing in offline never replaces the profile in Firebase', () async {
+      await phone(prefs).saveProfile(
+        await phone(prefs)
+            .signIn('a@b.co', 'password1')
+            .then((u) => u.copyWith(coopName: 'Reban Aina')),
+      );
+      SharedPreferences.setMockInitialValues({});
+      online = false;
+      final other = phone(await SharedPreferences.getInstance());
+      final user = await other.signIn('a@b.co', 'password1');
+      online = true;
+      expect((await other.syncProfile(user))!.coopName, 'Reban Aina');
+      expect(stored()['coopName'], 'Reban Aina');
+    });
+  });
 }
