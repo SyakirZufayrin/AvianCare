@@ -40,9 +40,9 @@
 #define RELAY_PUMP_PIN 26
 #define RELAY_FAN_PIN 27
 
-// Most 5V relay modules are Active-LOW (LOW = Relay ON, HIGH = Relay OFF).
-// Change to false if your relay turns ON with HIGH.
-const bool RELAY_ACTIVE_LOW = true;
+// Must match jumpers S1 and S2 on the relay board: High = false, Low = true.
+// High keeps the pump off while the ESP32 starts.
+const bool RELAY_ACTIVE_LOW = false;
 
 // Set to true once you wire MQ-137 with voltage divider to GPIO 34
 const bool HAS_MQ137 = false;
