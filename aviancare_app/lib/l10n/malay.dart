@@ -2,7 +2,7 @@
 /// must appear in the same order in both languages.
 const malay = {
   // Sign-in and account
-  'Smart coop monitoring': 'Pemantauan reban pintar',
+  'An IoT-Based Smart Coop System Application for Sustainable Household Egg Production': 'Aplikasi Sistem Reban Pintar Berasaskan IoT untuk Pengeluaran Telur Isi Rumah yang Mampan',
   'Welcome back': 'Selamat kembali',
   'Sign in to monitor your coop': 'Log masuk untuk memantau reban anda',
   'Log In': 'Log Masuk',

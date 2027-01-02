@@ -93,8 +93,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        tr('Smart coop monitoring'),
-                        style: TextStyle(color: Colors.white),
+                        tr(
+                          'An IoT-Based Smart Coop System Application for '
+                          'Sustainable Household Egg Production',
+                        ),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
                       ),
                     ],
                   ),
